@@ -150,6 +150,9 @@ p { margin: 0; }
 .hw-table thead th { font-family: var(--maru); background: var(--cream); font-size: .95rem; }
 .hw-table tbody th { white-space: nowrap; font-weight: 700; color: var(--muted); }
 .hw-table td { color: var(--muted); }
+.hw-table--facts { min-width: 0; }
+.hw-table--facts tbody th { width: 9em; }
+@media (max-width: 599px) { .hw-table--facts tbody th { white-space: normal; width: 6em; } }
 .hw-table .is-us { background: var(--teal-pale); color: var(--text); font-weight: 500; }
 .hw-table thead .is-us { background: var(--teal); color: #fff; }
 
