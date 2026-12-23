@@ -37,7 +37,7 @@ html.sky #hero {
 /* ---------- film and shade ---------- */
 html.sky #hero .hero__video {
   background-color: rgb(var(--hv-ink));
-  background-image: url("../assets/video/mv-1221-poster.webp");
+  background-image: url("../assets/video/mv-photo-poster.webp");
 }
 html.sky #hero .hero__shade {
   background:
@@ -49,7 +49,7 @@ html.sky #hero .hero__shade {
 /* portrait screens (the film is the portrait crop, the copy fills the lower half): shade from the bottom */
 @media (max-aspect-ratio: 4/5) {
   html.sky #hero .hero__video {
-    background-image: url("../assets/video/mv-1221-poster-portrait.webp");
+    background-image: url("../assets/video/mv-photo-poster-portrait.webp");
   }
   html.sky #hero .hero__shade {
     background:
@@ -568,4 +568,9 @@ html.sky #hero .hero__sbtn[aria-pressed=true] .i-snd-on {
   html.sky #hero .hero__products svg {
     padding: 3px;
   }
+}
+
+/* the SOUND button stays hidden while the hero film has no sound track (2026-12-23) */
+#hero .hero__vbtn[hidden] {
+  display: none;
 }

@@ -20,8 +20,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- fonts load without blocking the opening animation -->
-  <link rel="preload" as="image" href="assets/video/mv-1221-poster.webp" type="image/webp" media="(min-aspect-ratio: 4/5)">
-  <link rel="preload" as="image" href="assets/video/mv-1221-poster-portrait.webp" type="image/webp" media="(max-aspect-ratio: 4/5)">
+  <link rel="preload" as="image" href="assets/video/mv-photo-poster.webp" type="image/webp" media="(min-aspect-ratio: 4/5)">
+  <link rel="preload" as="image" href="assets/video/mv-photo-poster-portrait.webp" type="image/webp" media="(max-aspect-ratio: 4/5)">
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600;700;800;900&family=Shippori+Mincho+B1:wght@500;800&family=Montserrat:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600;700;800;900&family=Shippori+Mincho+B1:wght@500;800&family=Montserrat:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600;700;800;900&family=Shippori+Mincho+B1:wght@500;800&family=Montserrat:wght@400;500;600&display=swap"></noscript>
@@ -37,16 +37,16 @@
   <link rel="stylesheet" href="css/industries.css?v=057d5d7e">
   <link rel="stylesheet" href="css/section-bg.css?v=c4b6db86">
   <link rel="stylesheet" href="css/header-cta.css?v=67fec17c">
-  <link rel="stylesheet" href="css/footer.css?v=92814cf5">
+  <link rel="stylesheet" href="css/footer.css?v=618323bb">
   <link rel="stylesheet" href="css/intro.css?v=46088f8a">
   <link rel="stylesheet" href="css/why.css?v=88eaebee">
   <link rel="stylesheet" href="css/numbers.css?v=3259ec77">
-  <link rel="stylesheet" href="css/sky.css?v=160ba1ba">
+  <link rel="stylesheet" href="css/sky.css?v=5490e8f8">
   <link rel="stylesheet" href="css/company.css?v=e65f65fc">
   <link rel="stylesheet" href="css/team.css?v=e815ea6c">
   <link rel="stylesheet" href="css/motion.css?v=78633a2e">
   <link rel="stylesheet" href="css/stages.css?v=cb18a4ba">
-  <link rel="stylesheet" href="css/hero.css?v=148c1c5c">
+  <link rel="stylesheet" href="css/hero.css?v=de7fdbac">
   <link rel="stylesheet" href="css/hero-pass.css?v=4dbb5996">
   <link rel="stylesheet" href="css/compact.css?v=ff56f45a">
   <link rel="stylesheet" href="css/pagetop.css?v=935e8419">
@@ -213,12 +213,12 @@
 
     <!-- ============ Hero ============ -->
     <section class="hero" id="hero">
-      <!-- background film: assets/mv new.mp4 (supplied by the client, 2026-12-21; 1280×720, 10 s, with sound), re-encoded with its sound,
-           sharpened and lightly graded: mv-1221-1080.mp4 (large screens), mv-1221-720.mp4 (smaller landscape screens), mv-1221-portrait.mp4 (portrait crop for phones).
-           It starts muted; js/main.js lets the sound on (and fades it as the page moves on) -->
+      <!-- background film (2026-12-23): a slow pan over HackLab's own photos — the street outside the Shibuya office, the cherry tree outside the 8x9 school, Kobe harbour where the company began.
+           Rendered by tools/hero_film.py, no sound track: mv-photo-1080.mp4 (large screens), mv-photo-720.mp4 (smaller landscape screens), mv-photo-portrait.mp4 (phones).
+           The SOUND button is hidden while the film has no sound. -->
       <div class="hero__video" aria-hidden="true">
         <video id="heroVideo" muted playsinline loop preload="none" disablepictureinpicture
-          data-src-sd="assets/video/mv-1221-720.mp4" data-src-hd="assets/video/mv-1221-1080.mp4" data-src-portrait="assets/video/mv-1221-portrait.mp4"></video>
+          data-src-sd="assets/video/mv-photo-720.mp4" data-src-hd="assets/video/mv-photo-1080.mp4" data-src-portrait="assets/video/mv-photo-portrait.mp4"></video>
       </div>
       <div class="hero__shade" aria-hidden="true"></div>
 
@@ -245,7 +245,7 @@
       </div>
 
       <div class="hero__ctrls">
-        <button type="button" class="hero__vbtn hero__sbtn" id="heroSoundToggle" aria-pressed="false" aria-label="背景動画の音声">
+        <button type="button" class="hero__vbtn hero__sbtn" id="heroSoundToggle" hidden aria-pressed="false" aria-label="背景動画の音声">
           <svg class="i-snd-off" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 5.6h2.7L8 2.4v11.2l-3.8-3.2H1.5z"/><path class="ln" d="M10.6 6l3.9 4m0-4-3.9 4"/></svg>
           <svg class="i-snd-on" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 5.6h2.7L8 2.4v11.2l-3.8-3.2H1.5z"/><path class="ln" d="M10.6 5.4a3.6 3.6 0 0 1 0 5.2M12.8 3.3a6.6 6.6 0 0 1 0 9.4"/></svg>
           <span>SOUND</span>
@@ -1180,6 +1180,11 @@
           <h2 class="section-title" data-anim="reveal"><span class="accent">沿革</span></h2>
           <i class="title-rule" aria-hidden="true" data-anim="fade-up"></i>
           <p class="section-desc" data-anim="fade-up">Androidの黎明期から生成AIの時代まで。技術が大きく変わるたびに、学びながら仕事を続けてきました。</p>
+          <div class="history__photos" data-anim="fade-up">
+            <figure class="history__photo"><img src="assets/history/kobe.webp" alt="神戸港の眺め。ポートタワーと海辺のホテル" width="960" height="640" loading="lazy" decoding="async"><figcaption><b>創業の地・神戸</b>2010年〜</figcaption></figure>
+            <figure class="history__photo"><img src="assets/history/school.webp" alt="プログラミングスクール「8x9」の前の通りに咲く桜" width="960" height="640" loading="lazy" decoding="async"><figcaption><b>スクール 8x9</b>2016年〜</figcaption></figure>
+            <figure class="history__photo"><img src="assets/history/shibuya.webp" alt="渋谷の本社前の通り。並木と「渋谷郵便局前」の信号" width="960" height="640" loading="lazy" decoding="async"><figcaption><b>本社・東京 渋谷</b>2025年〜</figcaption></figure>
+          </div>
         </div>
         <div class="timeline" id="timeline">
           <div class="timeline__line" aria-hidden="true"><span id="timelineFill"></span></div>

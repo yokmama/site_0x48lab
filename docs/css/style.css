@@ -680,7 +680,7 @@ html:not(.js) .loader {
 }
 
 /* ============ Main visual — renewal (2026-12-05) ============
-   The client's film (assets/mv new.mp4 since 2026-12-21, re-encoded as assets/video/mv-1221-*.mp4; its stills and
+   The hero film (since 2026-12-23 assets/video/mv-photo-*.mp4, a pan over HackLab's own photos; before it the client's film mv-1221-*; its stills and
    shade: css/hero.css) runs edge to edge behind the whole first screen. The copy sits on a dark stage on the left
    and along the bottom, below the people at the top of the film and away from the typing hands on the right, so the
    film stays clear where it matters. The stage uses the site's dark navy (--inv-bg). No backdrop blur and no

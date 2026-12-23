@@ -1,6 +1,6 @@
 /* ============ Footer, v4 (2026-12-14): built to the footer of tectory-seven.vercel.app ============
    Same structure, sizes, colours, type and motion as the reference; only the texts (this site's links and
-   details) and the photo in the backdrop (this site's main visual, assets/video/mv-poster.webp) differ.
+   details) and the photo in the backdrop (Kobe harbour, where the company began: assets/backgrounds/footer-kobe.webp, since 2026-12-23) differ.
    - a blue diagonal gradient; behind it at 6 % the photo, which drifts with the scroll; a canvas with an LED dot
      board (js/footer-backdrop.js, v2 of 12-14: a sweeping band of light that writes and wipes 0x48; it replaced
      the reference's turning network of dots and cubes, which is kept in previous/footer-v4-2026-12-14/); a veil;
@@ -47,7 +47,7 @@ body .contact::after {
   position: absolute;
   inset: -20% 0;
   opacity: 0.06;
-  background: url("../assets/video/mv-poster.webp") 50% / cover no-repeat;
+  background: url("../assets/backgrounds/footer-kobe.webp") 50% / cover no-repeat;
 }
 .tf__drift {
   will-change: transform;
