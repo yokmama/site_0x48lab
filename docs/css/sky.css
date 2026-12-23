@@ -2058,6 +2058,7 @@ html.sky #history .history__photo figcaption {
 }
 html.sky #history .history__photo figcaption b {
   display: block;
+  word-break: keep-all; /* break only at the <wbr> in the markup, never inside a place name */
   font-size: 14px;
   color: var(--sky-700);
 }
