@@ -1,0 +1,424 @@
+/* ============ 07 Leadership (ハックラボを、率いる人。), v3 (2026-12-20) ============
+   The representative's card (2026-12-19: it replaced the two member cards of "07 Team"). v2 of the same day (arches,
+   stars, a disc, a vertical lead and ruled letter paper) was found too busy; v3 is a clean redesign that keeps the
+   requested order (the photo on the left, the details on the right, the message under them) and lets alignment,
+   spacing and type do the work. No ornaments.
+   - One white card, divided in two: the profile above; the message below on a pale sky band that runs to the card's
+     edges (a change of ground, not a box inside the box).
+   - Both parts share one grid: the photo's column carries the lead line in the band; the profile and the message
+     start on the same line and keep the same measure (--ceo-measure), so their right edges agree too.
+   - The photo in its own colours, a little closer, with plain rounded corners. The role is a small sky label; one
+     fine rule separates the name from the profile.
+   - The lead 丁寧に作り、/ 長く守る。 echoes the section title: ink, then the sky gradient on the second line.
+   Below 900 px the band is one column (heading, lead, message); below 600 px a small photo sits beside the role and
+   the name, and the rest takes the full width.
+   Entrance (motion only, with script; once): the card rises in and the photo settles from a slight zoom; the band's
+   contents rise in, one after another, as it is reached. No blur (the machine this is built on has no GPU).
+   Loaded after css/sky.css and css/company.css; every rule goes through html.sky #team. The text floors under the
+   section zoom are in css/compact.css. The 8x9 school card below is styled in css/sky.css and is unchanged.
+   Undo: v2 is in previous/leadership-v2-before-2026-12-20/, v1 in previous/leadership-before-2026-12-20/ (copy
+   index.html, README.md and css/team.css back), the card before that in previous/team-before-2026-12-19/. */
+
+html.sky #team {
+  --ceo-photo: 300px; /* the photo's column, and the lead's under it */
+  --ceo-gap: 80px;
+  --ceo-pad-x: 72px; /* the card's side padding; the band runs out through it to the edges */
+  --ceo-measure: 600px; /* the longest line of the profile and of the message (about 38 characters) */
+  --ceo-hair: calc(1px / var(--cz, 1)); /* one pixel on screen inside the zoomed section */
+  --ceo-zoom: 1.08; /* how much closer the photo is framed (it is shot wide) */
+  --ceo-rule: rgb(120 176 228 / 0.36);
+}
+
+/* ---------- the card ---------- */
+html.sky #team .ceo {
+  display: grid;
+  grid-template-columns: var(--ceo-photo) minmax(0, 1fr);
+  grid-template-areas:
+    "photo info"
+    "msg   msg";
+  column-gap: var(--ceo-gap);
+  align-items: center;
+  padding: 64px var(--ceo-pad-x) 0;
+  overflow: hidden; /* the band follows the card's corners */
+  border: 1px solid var(--sky-card-border);
+  border-radius: 28px;
+  background: #ffffff;
+  box-shadow: var(--sky-card-shadow);
+}
+
+/* ---------- the photo ---------- */
+html.sky #team .ceo__photo {
+  grid-area: photo;
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #e7ecf1;
+  box-shadow: 0 0 0 1px rgb(15 36 70 / 0.06), 0 22px 40px -28px rgb(20 84 160 / 0.42);
+}
+html.sky #team .ceo__photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  filter: brightness(1.04) contrast(1.02); /* its own colours, a touch lighter (the wall behind is a mid grey) */
+  /* the photo is shot wide: a little closer, so the face carries the frame */
+  transform: scale(var(--ceo-zoom));
+  transform-origin: 50% 34%;
+  transition: transform 1.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---------- the profile ---------- */
+html.sky #team .ceo__info {
+  grid-area: info;
+  min-width: 0;
+}
+html.sky #team .ceo__role {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.6;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+  color: var(--sky-700);
+}
+html.sky #team .ceo__name {
+  margin: 12px 0 0;
+  font-family: "Shippori Mincho B1", "Noto Serif JP", serif !important;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: 0.12em;
+  color: var(--sky-ink);
+}
+html.sky #team .ceo__en {
+  margin-top: 8px;
+  font-family: "Montserrat", sans-serif !important;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.16em;
+  color: var(--sky-muted);
+}
+/* one fine rule between the name and the profile, as long as the profile's lines */
+html.sky #team .ceo__bio {
+  max-inline-size: var(--ceo-measure);
+  margin-top: 26px;
+  padding-top: 24px;
+  border-top: var(--ceo-hair) solid var(--ceo-rule);
+  font-size: 15px;
+  line-height: 2;
+  letter-spacing: 0.04em;
+  word-break: auto-phrase;
+  text-wrap: pretty;
+  color: var(--sky-text);
+}
+
+/* ---------- 代表メッセージ: a pale sky band across the foot of the card ---------- */
+html.sky #team .ceo__message {
+  grid-area: msg;
+  display: grid;
+  grid-template-columns: var(--ceo-photo) minmax(0, 1fr);
+  grid-template-areas:
+    "head head"
+    "lead text";
+  column-gap: var(--ceo-gap);
+  align-items: start;
+  margin: 64px calc(var(--ceo-pad-x) * -1) 0;
+  padding: 44px var(--ceo-pad-x) 64px;
+  border-top: var(--ceo-hair) solid var(--ceo-rule);
+  background: linear-gradient(180deg, #f3f8fe 0%, #eef5fd 100%);
+}
+html.sky #team .ceo__head {
+  grid-area: head;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin: 0 0 36px;
+  line-height: 1.5;
+}
+html.sky #team .ceo__head-ja {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--sky-700);
+}
+html.sky #team .ceo__head-en {
+  font-family: "Montserrat", "Noto Sans JP", sans-serif !important;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--sky-muted);
+}
+/* the lead line under the photo's column, beside the first lines of the message */
+html.sky #team .ceo__lead {
+  grid-area: lead;
+  margin: 0;
+  font-family: "Shippori Mincho B1", "Noto Serif JP", serif !important;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.7;
+  letter-spacing: 0.12em;
+  color: var(--sky-ink);
+}
+html.sky #team .ceo__lead-accent {
+  font-family: inherit !important;
+  color: var(--sky-700);
+  background: var(--sky-text-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+html.sky #team .ceo__text {
+  grid-area: text;
+  min-width: 0;
+  max-inline-size: var(--ceo-measure);
+}
+html.sky #team .ceo__text p {
+  font-size: 15.5px;
+  line-height: 2;
+  letter-spacing: 0.04em;
+  word-break: auto-phrase;
+  text-wrap: pretty;
+  color: var(--sky-text);
+}
+html.sky #team .ceo__text p + p {
+  margin-top: 1.1em;
+}
+/* words the phrase breaks split at some widths (取り | 組んでいる, お聞か | せください): kept on one line */
+html.sky #team .ceo__nb {
+  white-space: nowrap;
+}
+/* the signature, at the right of the message's last line */
+html.sky #team .ceo__text .ceo__sign {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: baseline;
+  column-gap: 16px;
+  margin-top: 36px;
+}
+html.sky #team .ceo__sign-role {
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--sky-muted);
+}
+html.sky #team .ceo__sign-name {
+  font-family: "Shippori Mincho B1", "Noto Serif JP", serif !important;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--sky-ink);
+}
+
+/* ---------- entrance: the card rises in, the photo settles; the band's contents follow as it is reached ---------- */
+html.sky.js #team .ceo[data-anim=rise] {
+  opacity: 0;
+  transform: translateY(40px);
+}
+html.sky.js #team .ceo[data-anim].is-in {
+  opacity: 1;
+  transform: none;
+}
+/* the band itself stays in place with the card (it is part of the card's ground) */
+html.sky.js #team .ceo__message[data-anim=rise] {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html.sky.js #team .ceo:not(.is-in) .ceo__photo img {
+    transform: scale(calc(var(--ceo-zoom) + 0.08));
+  }
+  html.sky.js #team .ceo__message > * {
+    transition: opacity 0.9s ease, transform 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  html.sky.js #team .ceo__message > .ceo__lead {
+    transition-delay: 0.12s;
+  }
+  html.sky.js #team .ceo__message > .ceo__text {
+    transition-delay: 0.24s;
+  }
+  html.sky.js #team .ceo__message:not(.is-in) > * {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+/* ---------- 900–1199 px ---------- */
+@media (max-width: 1199px) {
+  html.sky #team {
+    --ceo-photo: 264px;
+    --ceo-gap: 56px;
+    --ceo-pad-x: 56px;
+  }
+  html.sky #team .ceo {
+    padding-top: 56px;
+  }
+  html.sky #team .ceo__name {
+    font-size: 28px;
+  }
+  html.sky #team .ceo__message {
+    margin-top: 56px;
+    padding-top: 40px;
+    padding-bottom: 56px;
+  }
+  html.sky #team .ceo__lead {
+    font-size: 22px;
+  }
+}
+
+/* ---------- 600–899 px: a narrower photo; the band in one column ---------- */
+@media (max-width: 899px) {
+  html.sky #team {
+    --ceo-photo: 200px;
+    --ceo-gap: 40px;
+    --ceo-pad-x: 40px;
+  }
+  /* the photo and the role start on one line (the profile can be the taller of the two here) */
+  html.sky #team .ceo {
+    align-items: start;
+    padding-top: 44px;
+    border-radius: 24px;
+  }
+  html.sky #team .ceo__photo {
+    border-radius: 14px;
+  }
+  html.sky #team .ceo__name {
+    font-size: 26px;
+  }
+  html.sky #team .ceo__bio {
+    margin-top: 22px;
+    padding-top: 20px;
+  }
+  html.sky #team .ceo__message {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "head"
+      "lead"
+      "text";
+    margin-top: 44px;
+    padding-top: 36px;
+    padding-bottom: 48px;
+  }
+  html.sky #team .ceo__head {
+    margin-bottom: 18px;
+  }
+  /* the lead on one line over the message */
+  html.sky #team .ceo__lead {
+    margin-bottom: 20px;
+    font-size: 22px;
+    letter-spacing: 0.1em;
+  }
+  html.sky #team .ceo__lead br {
+    display: none;
+  }
+}
+
+/* ---------- phones: a small photo beside the role and the name; the rest at the full width ---------- */
+@media (max-width: 599px) {
+  html.sky #team {
+    --ceo-pad-x: 20px;
+    --ceo-zoom: 1.2; /* a small photo: closer still, so the face reads */
+  }
+  html.sky #team .ceo {
+    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-areas: none;
+    column-gap: 18px;
+    padding-top: 26px;
+    border-radius: 22px;
+  }
+  html.sky #team .ceo__photo {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    border-radius: 12px;
+  }
+  /* the profile's parts join the card's grid: role, name and English title beside the photo, the profile under it */
+  html.sky #team .ceo__info {
+    display: contents;
+  }
+  html.sky #team .ceo__role {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+  }
+  html.sky #team .ceo__name {
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: 6px;
+    font-size: 22px;
+    letter-spacing: 0.1em;
+  }
+  html.sky #team .ceo__en {
+    grid-column: 2;
+    grid-row: 3;
+    align-self: start;
+    margin-top: 4px;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+  }
+  html.sky #team .ceo__bio {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    margin-top: 22px;
+    padding-top: 18px;
+    font-size: 14px;
+    line-height: 1.95;
+  }
+  html.sky #team .ceo__message {
+    grid-column: 1 / -1;
+    grid-row: 5;
+    margin-top: 30px;
+    padding-top: 28px;
+    padding-bottom: 34px;
+  }
+  html.sky #team .ceo__head {
+    gap: 2px 12px;
+    margin-bottom: 14px;
+  }
+  html.sky #team .ceo__head-ja {
+    font-size: 13.5px;
+  }
+  html.sky #team .ceo__head-en {
+    font-size: 10px;
+    letter-spacing: 0.18em;
+  }
+  html.sky #team .ceo__lead {
+    margin-bottom: 16px;
+    font-size: 20px;
+    letter-spacing: 0.08em;
+  }
+  html.sky #team .ceo__text p {
+    font-size: 14.5px;
+    line-height: 1.95;
+    letter-spacing: 0.03em;
+  }
+  html.sky #team .ceo__text .ceo__sign {
+    column-gap: 12px;
+    margin-top: 24px;
+  }
+  html.sky #team .ceo__sign-role {
+    font-size: 12px;
+  }
+  html.sky #team .ceo__sign-name {
+    font-size: 18px;
+  }
+}
+/* the narrowest phones: a smaller photo, so the role and the name keep their room beside it */
+@media (max-width: 374px) {
+  html.sky #team {
+    --ceo-pad-x: 18px;
+  }
+  html.sky #team .ceo {
+    grid-template-columns: 84px minmax(0, 1fr);
+    column-gap: 14px;
+  }
+  html.sky #team .ceo__name {
+    font-size: 20px;
+  }
+  html.sky #team .ceo__en {
+    letter-spacing: 0.06em;
+  }
+}

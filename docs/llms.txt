@@ -11,6 +11,14 @@
 
 ## サービス
 
+- [システム・アプリの開発](https://0x48lab.com/services/development/): 業務システム、スマートフォンアプリ、生成AIを組み込んだ仕組みの開発。要件の整理から設計・開発、公開後の運用まで。
+- [モバイルアプリの開発](https://0x48lab.com/services/mobile-app/): Flutter を中心に iOS・Android アプリを開発。ストア申請と公開後の改修まで。
+- [生成AIの導入・組み込み](https://0x48lab.com/services/generative-ai/): 問い合わせの自動応答や書類作成など、生成AIを業務やシステムに組み込む。小さな試作から本格導入へ。
+- [kintone の導入・アプリ開発](https://0x48lab.com/services/kintone/): Excel や紙の業務を kintone のアプリに。プラグイン・JavaScript・API 連携も。
+- [保守・バージョンアップ](https://0x48lab.com/services/maintenance/): WordPress・PHP・データベース・Laravel・Node.js・Flutter の更新と保守。
+- [脆弱性への緊急対応](https://0x48lab.com/services/security/): PHP2Shell や古い Flutter アプリの脆弱性など、急ぎの更新と侵害の痕跡確認。
+- [古いシステムの作り直し](https://0x48lab.com/services/legacy/): COBOL などの古いシステムを読み解き、業務を止めずに新しい仕組みへ移行。
+- [サーバー・Cloudflare の設定](https://0x48lab.com/services/infrastructure/): AWS・Azure のサーバー構築と、Cloudflare によるドメイン・セキュリティ設定。
 - [AIを使ったアプリ・システム開発](https://0x48lab.com/lp/ai-development/): 受託開発の実績と生成AIで、業務管理・予約システム・自動化などを開発。
 - [バージョンアップ・Cloudflare 設定](https://0x48lab.com/lp/version-up/): WordPress・PHP・データベース・Laravel・Node.js のバージョンアップと、Cloudflare のドメイン設定・セキュリティ対策の代行。PHP 8.2 のサポート終了（2026年12月31日）への対応。
 - [PHP2Shell 対策](https://0x48lab.com/lp/php2shell/): PHP の脆弱性「PHP2Shell」（CVE-2026-109618 / CVE-2026-109619）への対応代行。
@@ -18,5 +26,6 @@
 
 ## その他
 
-- [会社サイト](https://0x48lab.com/): 会社概要・実績・お問い合わせ
+- [会社サイト](https://0x48lab.com/): 会社概要・実績・沿革・代表あいさつ
+- [お問い合わせ](https://0x48lab.com/contact/): 開発・保守のご相談とお見積り（無料）
 - [プライバシーポリシー](https://0x48lab.com/privacy/)

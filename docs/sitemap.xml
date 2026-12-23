@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://0x48lab.com/</loc><lastmod>2026-11-10</lastmod></url>
+  <url><loc>https://0x48lab.com/</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://0x48lab.com/contact/</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://0x48lab.com/services/development/</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://0x48lab.com/services/mobile-app/</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://0x48lab.com/services/generative-ai/</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://0x48lab.com/services/kintone/</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://0x48lab.com/services/maintenance/</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://0x48lab.com/services/security/</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://0x48lab.com/services/legacy/</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://0x48lab.com/services/infrastructure/</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://0x48lab.com/lp/hoikunowa/</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://0x48lab.com/lp/ai-diet-coach/</loc><lastmod>2026-11-07</lastmod></url>
   <url><loc>https://0x48lab.com/lp/php2shell/</loc><lastmod>2026-11-23</lastmod></url>
