@@ -1,0 +1,1280 @@
+/* ============ Service detail pages (services/<name>/), 2026-12-20 ============
+   One page for each of the eight services on the top page (開発 01–04, 保守 05–08). The cards' buttons lead
+   here; each page ends in the inquiry, with the form's topic chosen and the service named (contact/?topic=…&service=…).
+   The page, top to bottom:
+   - the heading on the sky: the path (ホーム › 開発・保守 › …), SERVICE 0n, the name, a short lead, 対応範囲, the
+     button to the inquiry, and the card's own picture;
+   - one white sheet with the reading: a table of contents (from 1200 px a column that stays in view, marking the
+     part being read; below 1200 px a short list at the top), then こんなときに / 特長 / 対応内容 / (a part of the
+     service's own: ways to choose, current threats or advice) / 進め方 / 実績 / よくある質問 / 関連するページ;
+   - the inquiry: white on the left, a pale sky band on the right with what to tell us;
+   - the neighbouring services.
+   Clean on purpose: hairlines, one pale band colour, type and spacing; no ornaments. Text sizes as on the top page
+   after its zoom (body 15 px, headings 22–32 px). No blur, no backdrop-filter; the only motion is the heading
+   and the inquiry rising in once (with script and motion).
+   Loaded last; every rule starts with html.sky.svp (classes on <html>). Script: js/service-page.js. */
+
+html.sky.svp {
+  --svp-rule: rgb(120 176 228 / 0.36);
+  --svp-band: linear-gradient(180deg, #f4f9ff 0%, #eef5fd 100%);
+  --svp-hair: 1px;
+  scroll-padding-top: 104px;
+}
+html.sky.svp main {
+  position: relative;
+  padding-bottom: clamp(88px, 8vw, 120px);
+}
+html.sky.svp .svp-wrap {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
+  padding-inline: clamp(16px, 4vw, 40px);
+}
+/* line breaks between phrases, as across the site (inherited by every line in the page's own parts) */
+html.sky.svp :is(.svp-hero, .svp-sheet, .svp-cta, .svp-pager, .svp-tm) {
+  word-break: auto-phrase;
+}
+html.sky.svp :is(.svp-hero, .svp-sheet, .svp-cta, .svp-pager) :is(p, li, dd, dt, summary, h1, h2, h3) {
+  text-wrap: pretty;
+}
+/* short headings and labels: lines of even length, no word left alone on the last line */
+html.sky.svp :is(.svp-hero__title, .svp-h__ja, .svp-point h3, .svp-rows dt, .svp-panel h3, .svp-step h3, .svp-case h3, .svp-case__label,
+  .svp-links b, .svp-links small, .svp-cta__title, .svp-cta__side h3, .svp-pager__name, .svp-faq summary) {
+  text-wrap: balance;
+}
+html.sky.svp .svp-nb {
+  white-space: nowrap;
+}
+/* the serif of the site's titles (typography.css sets every other text in Noto Sans JP) */
+html.sky.svp :is(.svp-hero__title, .svp-h__ja, .svp-cta__title) {
+  font-family: "Shippori Mincho B1", "Noto Serif JP", serif !important;
+}
+html.sky.svp :is(.svp-hero__no, .svp-h__no, .svp-toc__no, .svp-step__no, .svp-case__stat, .svp-point__no, .svp-faq__mark) {
+  font-family: "Montserrat", "Noto Sans JP", sans-serif !important;
+}
+
+/* ---------- the heading ---------- */
+html.sky.svp .svp-hero {
+  padding: 148px 0 52px;
+}
+html.sky.svp .svp-crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 0;
+  margin: 0 0 36px;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--sky-muted);
+}
+html.sky.svp .svp-crumbs li + li::before {
+  content: "›";
+  margin: 0 10px;
+  color: rgb(107 122 148 / 0.7);
+}
+html.sky.svp .svp-crumbs a {
+  color: var(--sky-700);
+  text-decoration: none;
+}
+html.sky.svp .svp-crumbs a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+html.sky.svp .svp-hero__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: center;
+  column-gap: 64px;
+}
+html.sky.svp .svp-hero__no {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: var(--sky-600);
+}
+html.sky.svp .svp-hero__no b {
+  font-weight: 600;
+}
+html.sky.svp .svp-hero__group {
+  font-family: "Noto Sans JP", sans-serif !important;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--sky-700);
+}
+html.sky.svp .svp-hero__no b + .svp-hero__group::before {
+  content: "";
+  display: inline-block;
+  width: 18px;
+  height: 1px;
+  margin-right: 12px;
+  vertical-align: middle;
+  background: var(--svp-rule);
+}
+/* 06, the urgent service: the top page's 緊急 badge */
+html.sky.svp .svp-badge {
+  padding: 2px 9px 3px;
+  border-radius: 999px;
+  background: #e2552b;
+  font-family: "Noto Sans JP", sans-serif !important;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #fff;
+}
+html.sky.svp .svp-hero__title {
+  margin: 14px 0 0;
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.45;
+  letter-spacing: 0.08em;
+  color: var(--sky-ink);
+}
+html.sky.svp .svp-hero__lead {
+  max-width: 574px;
+  margin-top: 20px;
+  font-size: 15.5px;
+  line-height: 2;
+  letter-spacing: 0.04em;
+  color: var(--sky-text);
+}
+html.sky.svp .svp-hero__scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+  max-width: 574px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: var(--svp-hair) solid var(--svp-rule);
+  font-size: 13.5px;
+  letter-spacing: 0.04em;
+  color: var(--sky-text);
+}
+html.sky.svp .svp-hero__scope b {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--sky-700);
+}
+html.sky.svp .svp-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 28px;
+  margin-top: 30px;
+}
+html.sky.svp .svp-hero__free {
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  color: var(--sky-muted);
+}
+/* the button to the inquiry (hero and the inquiry card): the site's sky pill, as the school card's button */
+html.sky.svp .svp-btn {
+  height: 54px;
+  padding-inline: 30px 26px;
+  border-radius: 999px;
+  background: var(--sky-btn-grad);
+  box-shadow: 0 14px 26px -14px rgb(28 104 190 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.3);
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  color: #fff;
+}
+html.sky.svp .svp-btn::before {
+  background: linear-gradient(120deg, #155fb3 0%, #2484d6 45%, #4aaeee 100%);
+}
+html.sky.svp .svp-btn:hover {
+  color: #fff;
+}
+html.sky.svp .svp-btn:focus-visible {
+  outline: 2px solid var(--sky-600);
+  outline-offset: 4px;
+}
+html.sky.svp .svp-btn svg {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+html.sky.svp .svp-btn:hover svg {
+  transform: translateX(4px);
+}
+html.sky.svp .svp-hero__art {
+  justify-self: end;
+  width: 300px;
+}
+html.sky.svp .svp-hero__art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ---------- the sheet ---------- */
+html.sky.svp .svp-sheet {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  column-gap: 72px;
+  padding: 64px 72px 72px;
+  border: 1px solid var(--sky-card-border);
+  border-radius: 28px;
+  background: #ffffff;
+  box-shadow: var(--sky-card-shadow);
+}
+html.sky.svp .svp-main {
+  min-width: 0;
+  max-width: 760px;
+}
+
+/* the table of contents: a column that stays in view, the part being read marked */
+html.sky.svp .svp-toc {
+  position: sticky;
+  top: 112px;
+  align-self: start;
+}
+html.sky.svp .svp-toc__title {
+  margin: 0 0 14px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--sky-700);
+}
+html.sky.svp .svp-toc ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-left: var(--svp-hair) solid var(--svp-rule);
+}
+html.sky.svp .svp-toc a {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px 0 7px 16px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  letter-spacing: 0.04em;
+  color: var(--sky-text);
+  text-decoration: none;
+  transition: color 0.25s ease;
+}
+html.sky.svp .svp-toc__no {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: rgb(107 122 148 / 0.8);
+}
+html.sky.svp .svp-toc a::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--sky-600);
+  transform: scaleY(0);
+  transition: transform 0.3s ease;
+}
+html.sky.svp .svp-toc a:hover {
+  color: var(--sky-700);
+}
+html.sky.svp .svp-toc a[aria-current="true"] {
+  font-weight: 700;
+  color: var(--sky-700);
+}
+html.sky.svp .svp-toc a[aria-current="true"]::before {
+  transform: none;
+}
+html.sky.svp .svp-toc a[aria-current="true"] .svp-toc__no {
+  color: var(--sky-600);
+}
+html.sky.svp .svp-toc__cta {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: var(--svp-hair) solid var(--svp-rule);
+}
+html.sky.svp .svp-toc__cta p {
+  margin-bottom: 12px;
+  font-size: 12.5px;
+  line-height: 1.8;
+  letter-spacing: 0.04em;
+  color: var(--sky-muted);
+}
+html.sky.svp .svp-toc__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--sky-700);
+  text-decoration: none;
+}
+html.sky.svp .svp-toc__btn svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.3s ease;
+}
+html.sky.svp .svp-toc__btn:hover svg {
+  transform: translateX(3px);
+}
+
+/* the parts */
+html.sky.svp .svp-sec + .svp-sec {
+  margin-top: 76px;
+}
+html.sky.svp .svp-h {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 0 0 28px;
+  line-height: 1.4;
+}
+html.sky.svp .svp-h__no {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--sky-600);
+}
+html.sky.svp .svp-h__ja {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--sky-ink);
+}
+html.sky.svp .svp-intro {
+  margin: -10px 0 26px;
+  font-size: 15px;
+  line-height: 2;
+  letter-spacing: 0.04em;
+  color: var(--sky-text);
+}
+html.sky.svp .svp-note {
+  margin-top: 18px;
+  font-size: 12.5px;
+  line-height: 1.9;
+  letter-spacing: 0.04em;
+  color: var(--sky-muted);
+}
+html.sky.svp .svp-note a,
+html.sky.svp .svp-intro a,
+html.sky.svp .svp-rows dd a,
+html.sky.svp .svp-faq__a a,
+html.sky.svp .svp-panel a,
+html.sky.svp .svp-case a {
+  color: var(--sky-700);
+  text-decoration: underline;
+  text-decoration-color: rgb(25 108 188 / 0.35);
+  text-underline-offset: 3px;
+}
+
+/* こんなときに: a list with ticks, two across */
+html.sky.svp .svp-checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 40px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+html.sky.svp .svp-checks li {
+  position: relative;
+  padding: 14px 0 14px 32px;
+  border-top: var(--svp-hair) solid var(--svp-rule);
+  font-size: 15px;
+  line-height: 1.85;
+  letter-spacing: 0.04em;
+  color: var(--sky-text);
+}
+html.sky.svp .svp-checks li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: calc(14px + 0.925em - 9px);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='m5.2 9.3 2.5 2.5 5-5.4' fill='none' stroke='%23196cbc' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat,
+    #e3f0fd;
+}
+
+/* 特長: a numbered list, the number in its own column, the text at full measure */
+html.sky.svp .svp-points {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: var(--svp-hair) solid var(--svp-rule);
+}
+html.sky.svp .svp-point {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  padding: 24px 0 26px;
+  border-top: var(--svp-hair) solid var(--svp-rule);
+}
+html.sky.svp .svp-point__no {
+  grid-row: 1 / span 2;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  color: var(--sky-600);
+}
+html.sky.svp .svp-point h3 {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.6;
+  letter-spacing: 0.06em;
+  color: var(--sky-ink);
+}
+html.sky.svp .svp-point p {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.95;
+  letter-spacing: 0.04em;
+  color: var(--sky-text);
+}
+
+/* 対応内容: a table of rows, the item on the left */
+html.sky.svp .svp-rows {
+  margin: 0;
+  border-bottom: var(--svp-hair) solid var(--svp-rule);
+}
+html.sky.svp .svp-rows > div {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  column-gap: 32px;
+  padding: 22px 0;
+  border-top: var(--svp-hair) solid var(--svp-rule);
+}
+html.sky.svp .svp-rows dt {
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.75;
+  letter-spacing: 0.05em;
+  color: var(--sky-ink);
+}
+html.sky.svp .svp-rows dd {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.95;
+  letter-spacing: 0.04em;
+  color: var(--sky-text);
+}
+html.sky.svp .svp-rows dd small {
+  display: block;
+  margin-top: 6px;
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  color: var(--sky-muted);
+}
+
+/* the service's own part: panels on the pale band (ways to choose, current threats) */
+html.sky.svp .svp-panels {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+html.sky.svp .svp-panel {
+  display: flex;
+  flex-direction: column;
+  padding: 26px 26px 24px;
+  border-radius: 16px;
+  background: var(--svp-band);
+  box-shadow: inset 0 0 0 1px rgb(150 198 240 / 0.32);
+}
+html.sky.svp .svp-panel__tag {
+  align-self: flex-start;
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--sky-700);
+}
+html.sky.svp .svp-panel h3 {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.6;
+  letter-spacing: 0.06em;
+  color: var(--sky-ink);
+}
+html.sky.svp .svp-panel__text {
+  margin-top: 10px;
+  font-size: 14.5px;
+  line-height: 1.95;
+  letter-spacing: 0.03em;
+  color: var(--sky-text);
+}
+html.sky.svp .svp-panel ul {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+html.sky.svp .svp-panel li {
+  position: relative;
+  padding: 7px 0 7px 16px;
+  border-top: var(--svp-hair) solid rgb(120 176 228 / 0.28);
+  font-size: 14px;
+  line-height: 1.85;
+  letter-spacing: 0.03em;
+  color: var(--sky-text);
+}
+html.sky.svp .svp-panel li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: calc(7px + 0.925em - 2.5px);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--sky-600);
+}
+html.sky.svp .svp-panel dl {
+  margin: 14px 0 0;
+}
+html.sky.svp .svp-panel dl > div {
+  padding: 8px 0 9px;
+  border-top: var(--svp-hair) solid rgb(120 176 228 / 0.28);
+  font-size: 13.5px;
+  line-height: 1.8;
+  letter-spacing: 0.03em;
+}
+html.sky.svp .svp-panel dt {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--sky-700);
+}
+html.sky.svp .svp-panel dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--sky-text);
+}
+html.sky.svp .svp-panel__fit {
+  margin-top: auto;
+  padding-top: 14px;
+  font-size: 13.5px;
+  line-height: 1.85;
+  letter-spacing: 0.03em;
+  color: var(--sky-text);
+}
+html.sky.svp .svp-panel__fit b {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: var(--sky-700);
+}
+html.sky.svp .svp-panel__link {
+  margin-top: auto;
+  padding-top: 16px;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+/* 進め方: numbered steps joined by a fine line */
+html.sky.svp .svp-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+html.sky.svp .svp-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  column-gap: 20px;
+  padding-bottom: 26px;
+}
+html.sky.svp .svp-step:last-child {
+  padding-bottom: 0;
+}
+html.sky.svp .svp-step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 21.5px;
+  top: 46px;
+  bottom: 4px;
+  width: 1px;
+  background: var(--svp-rule);
+}
+html.sky.svp .svp-step__no {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px rgb(69 166 236 / 0.55);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--sky-700);
+}
+html.sky.svp .svp-step h3 {
+  margin: 9px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.6;
+  letter-spacing: 0.06em;
+  color: var(--sky-ink);
+}
+html.sky.svp .svp-step p {
+  margin-top: 6px;
+  font-size: 14.5px;
+  line-height: 1.95;
+  letter-spacing: 0.03em;
+  color: var(--sky-text);
+}
+
+/* 実績: each case on the pale band, its figure on the left */
+html.sky.svp .svp-cases {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+html.sky.svp .svp-case {
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+  column-gap: 32px;
+  padding: 26px 30px;
+  border-radius: 16px;
+  background: var(--svp-band);
+  box-shadow: inset 0 0 0 1px rgb(150 198 240 / 0.32);
+}
+html.sky.svp .svp-case__fig {
+  align-self: start;
+  padding-right: 24px;
+  border-right: var(--svp-hair) solid var(--svp-rule);
+}
+html.sky.svp .svp-case__stat {
+  display: block;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  color: var(--sky-700);
+  background: var(--sky-text-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+html.sky.svp .svp-case__label {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.7;
+  letter-spacing: 0.06em;
+  color: var(--sky-muted);
+}
+html.sky.svp .svp-case__tag {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--sky-700);
+}
+html.sky.svp .svp-case h3 {
+  margin: 6px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.65;
+  letter-spacing: 0.05em;
+  color: var(--sky-ink);
+}
+html.sky.svp .svp-case__text {
+  margin-top: 8px;
+  font-size: 14.5px;
+  line-height: 1.95;
+  letter-spacing: 0.03em;
+  color: var(--sky-text);
+}
+html.sky.svp .svp-case__link {
+  margin-top: 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+/* よくある質問: questions that open */
+html.sky.svp .svp-faq {
+  border-bottom: var(--svp-hair) solid var(--svp-rule);
+}
+html.sky.svp .svp-faq details {
+  border-top: var(--svp-hair) solid var(--svp-rule);
+}
+html.sky.svp .svp-faq summary {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 20px;
+  column-gap: 12px;
+  align-items: baseline;
+  padding: 20px 0;
+  cursor: pointer;
+  list-style: none;
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.75;
+  letter-spacing: 0.05em;
+  color: var(--sky-ink);
+}
+html.sky.svp .svp-faq summary::-webkit-details-marker {
+  display: none;
+}
+html.sky.svp .svp-faq summary:hover {
+  color: var(--sky-700);
+}
+html.sky.svp .svp-faq summary:focus-visible {
+  outline: 2px solid var(--sky-600);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+html.sky.svp .svp-faq__mark {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--sky-600);
+}
+html.sky.svp .svp-faq__chev {
+  align-self: center;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--sky-600);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.3s ease;
+}
+html.sky.svp .svp-faq details[open] .svp-faq__chev {
+  transform: rotate(180deg);
+}
+html.sky.svp .svp-faq__a {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  column-gap: 12px;
+  padding: 0 32px 22px 0;
+}
+html.sky.svp .svp-faq__a .svp-faq__mark {
+  color: var(--sky-muted);
+}
+html.sky.svp .svp-faq__a p {
+  font-size: 15px;
+  line-height: 1.95;
+  letter-spacing: 0.04em;
+  color: var(--sky-text);
+}
+
+/* 関連するページ */
+html.sky.svp .svp-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+html.sky.svp .svp-links a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px;
+  align-items: center;
+  column-gap: 14px;
+  height: 100%;
+  padding: 16px 0;
+  border-top: var(--svp-hair) solid var(--svp-rule);
+  text-decoration: none;
+}
+html.sky.svp .svp-links b {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.7;
+  letter-spacing: 0.05em;
+  color: var(--sky-ink);
+  transition: color 0.25s ease;
+}
+html.sky.svp .svp-links small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.8;
+  letter-spacing: 0.04em;
+  color: var(--sky-muted);
+}
+html.sky.svp .svp-links svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--sky-600);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.3s ease;
+}
+html.sky.svp .svp-links a:hover b {
+  color: var(--sky-700);
+}
+html.sky.svp .svp-links a:hover svg {
+  transform: translateX(3px);
+}
+
+/* ---------- the inquiry: white on the left, the pale band with what to tell us on the right ---------- */
+html.sky.svp .svp-cta {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  margin-top: 40px;
+  overflow: hidden;
+  border: 1px solid var(--sky-card-border);
+  border-radius: 28px;
+  background: #ffffff;
+  box-shadow: var(--sky-card-shadow);
+}
+html.sky.svp .svp-cta__main {
+  padding: 56px 56px 60px 64px;
+}
+html.sky.svp .svp-cta__label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--sky-700);
+}
+html.sky.svp .svp-cta__title {
+  margin: 12px 0 0;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.55;
+  letter-spacing: 0.08em;
+  color: var(--sky-ink);
+}
+html.sky.svp .svp-cta__text {
+  margin-top: 16px;
+  font-size: 15px;
+  line-height: 2;
+  letter-spacing: 0.04em;
+  color: var(--sky-text);
+}
+html.sky.svp .svp-cta__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+  margin-top: 28px;
+}
+html.sky.svp .svp-cta__side {
+  padding: 56px 64px 60px 48px;
+  border-left: var(--svp-hair) solid var(--svp-rule);
+  background: var(--svp-band);
+}
+html.sky.svp .svp-cta__side h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.7;
+  letter-spacing: 0.08em;
+  color: var(--sky-700);
+}
+html.sky.svp .svp-cta__side ol {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: svp-prep;
+}
+html.sky.svp .svp-cta__side li {
+  position: relative;
+  padding: 10px 0 10px 30px;
+  border-top: var(--svp-hair) solid rgb(120 176 228 / 0.3);
+  font-size: 14.5px;
+  line-height: 1.85;
+  letter-spacing: 0.04em;
+  color: var(--sky-text);
+  counter-increment: svp-prep;
+}
+html.sky.svp .svp-cta__side li::before {
+  content: counter(svp-prep);
+  position: absolute;
+  left: 0;
+  top: 10px;
+  font-family: "Montserrat", sans-serif !important;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 2.25;
+  color: var(--sky-600);
+}
+html.sky.svp .svp-cta__side .svp-note {
+  margin-top: 14px;
+}
+
+/* ---------- the neighbouring services ---------- */
+html.sky.svp .svp-pager {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 24px;
+  margin-top: 40px;
+}
+html.sky.svp .svp-pager__link {
+  display: grid;
+  gap: 4px;
+  padding: 18px 0;
+  border-top: var(--svp-hair) solid var(--svp-rule);
+  border-bottom: var(--svp-hair) solid var(--svp-rule);
+  text-decoration: none;
+}
+html.sky.svp .svp-pager__link--next {
+  text-align: right;
+}
+html.sky.svp .svp-pager__dir {
+  font-family: "Montserrat", "Noto Sans JP", sans-serif !important;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--sky-600);
+}
+html.sky.svp .svp-pager__name {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.6;
+  letter-spacing: 0.05em;
+  color: var(--sky-ink);
+  transition: color 0.25s ease;
+}
+html.sky.svp .svp-pager__link:hover .svp-pager__name {
+  color: var(--sky-700);
+}
+html.sky.svp .svp-pager__all {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--sky-700);
+  text-decoration: none;
+}
+html.sky.svp .svp-pager__all:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* the trademark line under the page (as on the landing pages) */
+html.sky.svp .svp-tm {
+  margin-top: 32px;
+  font-size: 12px;
+  line-height: 1.9;
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: var(--sky-muted);
+}
+
+/* ---------- entrance (with script and motion): the heading and the inquiry rise in once ---------- */
+html.sky.svp.js [data-anim=rise] {
+  filter: none;
+  opacity: 0;
+  transform: translateY(24px);
+}
+html.sky.svp.js [data-anim=rise].is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- 900–1199 px: the table of contents at the top of the sheet ---------- */
+@media (max-width: 1199px) {
+  html.sky.svp .svp-hero {
+    padding-top: 136px;
+  }
+  html.sky.svp .svp-hero__grid {
+    grid-template-columns: minmax(0, 1fr) 240px;
+    column-gap: 48px;
+  }
+  html.sky.svp .svp-hero__art {
+    width: 240px;
+  }
+  html.sky.svp .svp-hero__title {
+    font-size: 30px;
+  }
+  html.sky.svp .svp-sheet {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 52px 56px 60px;
+  }
+  html.sky.svp .svp-main {
+    max-width: none;
+  }
+  html.sky.svp .svp-toc {
+    position: static;
+    margin-bottom: 52px;
+    padding-bottom: 28px;
+    border-bottom: var(--svp-hair) solid var(--svp-rule);
+  }
+  html.sky.svp .svp-toc ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 26px;
+    border-left: 0;
+  }
+  html.sky.svp .svp-toc a {
+    padding: 4px 0;
+  }
+  html.sky.svp .svp-toc a::before {
+    display: none;
+  }
+  html.sky.svp .svp-toc a[aria-current="true"] {
+    font-weight: inherit;
+    color: var(--sky-text);
+  }
+  html.sky.svp .svp-toc__cta {
+    display: none;
+  }
+  html.sky.svp .svp-cta__main {
+    padding: 48px 44px 52px 52px;
+  }
+  html.sky.svp .svp-cta__side {
+    padding: 48px 52px 52px 40px;
+  }
+}
+
+/* ---------- 600–899 px ---------- */
+@media (max-width: 899px) {
+  html.sky.svp .svp-hero {
+    padding: 116px 0 40px;
+  }
+  html.sky.svp .svp-crumbs ol {
+    margin-bottom: 28px;
+  }
+  html.sky.svp .svp-hero__grid {
+    grid-template-columns: minmax(0, 1fr) 168px;
+    column-gap: 32px;
+    align-items: start;
+  }
+  html.sky.svp .svp-hero__art {
+    width: 168px;
+    margin-top: 8px;
+  }
+  html.sky.svp .svp-hero__title {
+    font-size: 28px;
+  }
+  html.sky.svp .svp-sheet {
+    padding: 44px 40px 52px;
+    border-radius: 24px;
+  }
+  html.sky.svp .svp-sec + .svp-sec {
+    margin-top: 64px;
+  }
+  html.sky.svp .svp-h__ja {
+    font-size: 22px;
+  }
+  html.sky.svp .svp-rows > div {
+    grid-template-columns: 176px minmax(0, 1fr);
+    column-gap: 24px;
+  }
+  html.sky.svp .svp-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html.sky.svp .svp-cta {
+    grid-template-columns: minmax(0, 1fr);
+    border-radius: 24px;
+  }
+  html.sky.svp .svp-cta__main {
+    padding: 44px 40px 40px;
+  }
+  html.sky.svp .svp-cta__side {
+    padding: 34px 40px 40px;
+    border-left: 0;
+    border-top: var(--svp-hair) solid var(--svp-rule);
+  }
+}
+
+/* ---------- phones ---------- */
+@media (max-width: 599px) {
+  html.sky.svp {
+    scroll-padding-top: 84px;
+  }
+  html.sky.svp .svp-hero {
+    padding: 100px 0 32px;
+  }
+  html.sky.svp .svp-crumbs ol {
+    margin-bottom: 22px;
+  }
+  html.sky.svp .svp-hero__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html.sky.svp .svp-hero__art {
+    grid-row: 1;
+    justify-self: start;
+    width: 120px;
+    margin: 0 0 14px;
+  }
+  html.sky.svp .svp-hero__title {
+    font-size: 24px;
+    letter-spacing: 0.06em;
+  }
+  html.sky.svp .svp-hero__lead {
+    margin-top: 16px;
+    font-size: 15px;
+    line-height: 1.95;
+  }
+  html.sky.svp .svp-hero__actions {
+    margin-top: 26px;
+  }
+  html.sky.svp .svp-sheet {
+    padding: 30px 20px 40px;
+    border-radius: 22px;
+  }
+  html.sky.svp .svp-toc {
+    margin-bottom: 40px;
+    padding-bottom: 22px;
+  }
+  html.sky.svp .svp-toc ol {
+    gap: 2px 20px;
+  }
+  html.sky.svp .svp-toc a {
+    font-size: 13px;
+  }
+  html.sky.svp .svp-sec + .svp-sec {
+    margin-top: 56px;
+  }
+  html.sky.svp .svp-h {
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+  html.sky.svp .svp-h__ja {
+    font-size: 20px;
+    letter-spacing: 0.06em;
+  }
+  html.sky.svp .svp-checks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html.sky.svp .svp-checks li {
+    padding: 12px 0 12px 30px;
+    font-size: 14.5px;
+  }
+  html.sky.svp .svp-checks li::before {
+    top: calc(12px + 0.925em - 9px);
+  }
+  html.sky.svp .svp-point {
+    grid-template-columns: 40px minmax(0, 1fr);
+    padding: 20px 0 22px;
+  }
+  html.sky.svp .svp-point__no {
+    font-size: 18px;
+  }
+  html.sky.svp .svp-point h3 {
+    font-size: 16px;
+  }
+  html.sky.svp .svp-point p {
+    font-size: 14.5px;
+  }
+  html.sky.svp .svp-rows > div {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 18px 0;
+  }
+  html.sky.svp .svp-rows dd {
+    margin-top: 4px;
+    font-size: 14.5px;
+  }
+  html.sky.svp .svp-panel {
+    padding: 22px 20px 20px;
+  }
+  html.sky.svp .svp-step {
+    grid-template-columns: 38px minmax(0, 1fr);
+    column-gap: 16px;
+  }
+  html.sky.svp .svp-step__no {
+    width: 38px;
+    height: 38px;
+    font-size: 12px;
+  }
+  html.sky.svp .svp-step:not(:last-child)::before {
+    left: 18.5px;
+    top: 40px;
+  }
+  html.sky.svp .svp-step h3 {
+    margin-top: 6px;
+    font-size: 15.5px;
+  }
+  html.sky.svp .svp-case {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 22px 20px;
+  }
+  html.sky.svp .svp-case__fig {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    margin-bottom: 14px;
+    padding: 0 0 12px;
+    border-right: 0;
+    border-bottom: var(--svp-hair) solid var(--svp-rule);
+  }
+  html.sky.svp .svp-case__stat {
+    font-size: 22px;
+  }
+  html.sky.svp .svp-case__label {
+    margin-top: 0;
+  }
+  html.sky.svp .svp-faq summary {
+    grid-template-columns: 22px minmax(0, 1fr) 16px;
+    column-gap: 10px;
+    padding: 16px 0;
+    font-size: 15px;
+  }
+  html.sky.svp .svp-faq__a {
+    grid-template-columns: 22px minmax(0, 1fr);
+    column-gap: 10px;
+    padding: 0 0 18px;
+  }
+  html.sky.svp .svp-faq__a p {
+    font-size: 14.5px;
+  }
+  html.sky.svp .svp-links {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html.sky.svp .svp-cta {
+    margin-top: 28px;
+    border-radius: 22px;
+  }
+  html.sky.svp .svp-cta__main {
+    padding: 32px 22px 30px;
+  }
+  html.sky.svp .svp-cta__title {
+    font-size: 22px;
+  }
+  html.sky.svp .svp-cta__side {
+    padding: 26px 22px 30px;
+  }
+  html.sky.svp .svp-pager {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    row-gap: 18px;
+    column-gap: 14px;
+    margin-top: 28px;
+  }
+  html.sky.svp .svp-pager__all {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+  }
+  html.sky.svp .svp-pager__name {
+    font-size: 13.5px;
+  }
+}

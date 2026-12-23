@@ -1,0 +1,637 @@
+/* ============ Products (自分たちでも、つくっています。), third design, 2026-12-20 ============
+   On request ("truly unhappy with this section … completely revamp it: user-friendly, attractive and sophisticated
+   for our clients"). The two own products as two calm product cards, side by side from 1000 px (one per row below):
+   - on top, a pale sky plate with the product's real screens on two phones of one model (the Works phones):
+     ほいくのわ: the facility's LINE talk room with the real rich menu, and the real 保育手帳;
+     AIダイエットコーチ: the AI chat and the home screen, cut out of its store pictures.
+     The screens are pictures drawn by tools/products/screens.js (status bar, island and home indicator included);
+   - below, as in an app store: the app's icon, its name and platforms; the catch; the text; three points between
+     hairlines; the proof (the supervisor line / the store badges); the button and a text link.
+     The rows of the two cards line up (subgrid);
+   - the closing note as a plain centred line.
+   No ornaments: no chips, dots, waves, tinted boxes or pills. Everything is static; the cards rise in once and
+   their phones follow (none of it with reduced motion). The magnetic buttons stay.
+   Sizes are the site's compact baseline (the section is zoomed by css/compact.css); text keeps 12 px (Japanese)
+   and 10 px (Latin) on screen through max(…, 12px / var(--cz)).
+   Every rule is on the pdx classes, so the earlier .prd rules in style.css, typography.css, layout-scale.css,
+   sky.css, stages.css and compact.css no longer reach this section (they are left in place, unused).
+   Undo: copy index.html and css/products.css back from previous/products-before-2026-12-20/. */
+
+/* ---------- ground: pale sky with ribbons in the corners; the curves to the neighbours stay ---------- */
+.products.section {
+  background:
+    linear-gradient(180deg, #f1f7fd 0%, #eef5fd 50%, #f0f6fd 100%);
+}
+.products .container {
+  --k: min(1px, calc((100cqw - 2 * clamp(14.4px, 3.6cqw, 36px)) / 568));
+  width: 100%;
+  max-width: 1240px;
+  padding-inline: clamp(14.4px, 3.6vw, 36px);
+}
+@media (min-width: 1000px) {
+  .products .container {
+    --k: min(1px, calc((100cqw - 72px) / 1168));
+  }
+}
+
+/* ---------- heading (as in Works) ---------- */
+.products .section-head {
+  --ph: 0.8px;
+}
+.products .section-head .section-label {
+  gap: 20px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  word-spacing: 0;
+  color: #0a55e0;
+}
+.products .section-head .section-label::before,
+.products .section-head .section-label::after {
+  width: 48px;
+  height: 1.5px;
+  background: #4f86ef;
+}
+.products .section-head .section-label::after {
+  margin-left: -0.1em;
+}
+.products .section-head .section-title .accent {
+  color: #0558e0;
+}
+@media (min-width: 600px) {
+  .products .section-head .section-title br {
+    display: none;
+  }
+}
+.products .section-head .section-desc {
+  font-size: 15px;
+  line-height: 1.6;
+  letter-spacing: 0.08em;
+  word-break: auto-phrase;
+  text-wrap: balance;
+  color: #2b3a52;
+}
+.products .section-head .title-rule {
+  display: block;
+  width: 80px;
+  height: 4px;
+  margin-top: 20px;
+  border-radius: 2px;
+  background: #0a5ef0;
+}
+@media (min-width: 1200px) {
+  .products .section-head {
+    --ph: calc(100cqw / 1920);
+    margin-bottom: calc(50 * var(--ph));
+  }
+  .products .section-head .section-label {
+    gap: calc(24 * var(--ph));
+    font-size: max(16px, calc(24.5 * var(--ph)));
+    line-height: 1.4;
+  }
+  .products .section-head .section-label::before,
+  .products .section-head .section-label::after {
+    width: calc(62 * var(--ph));
+  }
+  .products .section-head .section-title {
+    margin-top: calc(30 * var(--ph));
+  }
+  .products .section-head .section-desc {
+    margin-top: calc(22 * var(--ph));
+    font-size: max(15px, calc(19.5 * var(--ph)));
+    letter-spacing: 0.1em;
+  }
+  .products .section-head .title-rule {
+    width: calc(113 * var(--ph));
+    height: max(3px, calc(4.5 * var(--ph)));
+    margin-top: calc(20 * var(--ph));
+  }
+}
+
+/* ---------------- the two cards ---------------- */
+.pdx {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  max-width: 600px;
+  margin-inline: auto;
+  word-break: auto-phrase;
+}
+@media (min-width: 1000px) {
+  .pdx {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+    row-gap: 0;
+    max-width: none;
+  }
+  .pdx__card {
+    grid-row: span 7;
+    grid-template-rows: subgrid;
+  }
+}
+.pdx-nw {
+  white-space: nowrap;
+}
+.pdx__card {
+  --pad: 36px;
+  display: grid;
+  grid-template-columns: var(--pad) minmax(0, 1fr) var(--pad);
+  align-content: start;
+  padding-bottom: 36px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--sky-radius, 22px);
+  background: #fff;
+  box-shadow: var(--sky-card-shadow);
+  transition: box-shadow 0.4s ease;
+}
+@media (hover: hover) {
+  .pdx__card:hover {
+    box-shadow: var(--sky-card-shadow-hover);
+  }
+}
+/* on hover the phones lift a little, the front one a moment later */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .pdx-phone {
+    transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .pdx-phone--front {
+    transition-delay: 0.05s;
+  }
+  .pdx__card:hover .pdx-phone {
+    transform: translateY(calc(var(--P) * -0.035));
+  }
+}
+.pdx__card > * {
+  grid-column: 2;
+  min-width: 0;
+  margin: 0;
+}
+.pdx__card :is(p, li) {
+  text-wrap: pretty;
+}
+
+/* ---------------- the plate with the phones ----------------
+   Drawn in the plate's own width (cqw). A pale plate in the product's own colour (ほいくのわ: the warm ivory of
+   its screens; AIダイエットコーチ: a pale sage), lit from behind the phones. The phones are one model: a silver
+   rim, a black bezel, the screen with concentric corners; the back phone a little smaller and higher, the front
+   one overlapping it. */
+.pdx__visual {
+  --tint-top: #fdf8f3;
+  --tint-foot: #f4e9df;
+  grid-column: 1 / -1;
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 100 / 76;
+  overflow: hidden;
+  border-bottom: 1px solid rgb(200 160 130 / 0.25);
+  background:
+    radial-gradient(44% 50% at 50% 46%, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0) 100%),
+    linear-gradient(180deg, var(--tint-top) 0%, var(--tint-foot) 100%);
+}
+.pdx__card--diet .pdx__visual {
+  --tint-top: #f4f9f5;
+  --tint-foot: #e1eee6;
+  border-bottom-color: rgb(120 170 140 / 0.25);
+}
+.pdx-phone {
+  --P: 30cqw;
+  position: absolute;
+  z-index: 2;
+  left: 44.5cqw;
+  top: 7.5cqw;
+  display: block;
+  width: var(--P);
+  padding: calc(var(--P) * 0.034);
+  border: calc(var(--P) * 0.02) solid transparent;
+  border-radius: calc(var(--P) * 0.17);
+  background:
+    linear-gradient(#0a0b0d, #0a0b0d) padding-box,
+    linear-gradient(140deg, #f5f7f9 0%, #c6ccd3 22%, #8f979f 48%, #d6dade 72%, #f2f4f6 100%) border-box;
+  box-shadow:
+    0 0 0 0.5px rgb(84 96 110 / 0.45),
+    0 calc(var(--P) * 0.17) calc(var(--P) * 0.28) calc(var(--P) * -0.13) rgb(18 58 118 / 0.42),
+    0 calc(var(--P) * 0.05) calc(var(--P) * 0.1) calc(var(--P) * -0.04) rgb(18 58 118 / 0.16);
+}
+.pdx-phone--back {
+  --P: 26.5cqw;
+  z-index: 1;
+  left: 25.5cqw;
+  top: 4.5cqw;
+}
+.pdx-phone img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 390 / 844;
+  border-radius: calc(var(--P) * 0.116);
+  object-fit: cover;
+  object-position: 50% 0;
+  background: #fff;
+}
+.pdx-phone--dark img {
+  background: #111;
+}
+/* the contact shadow on the plate, just under the frame */
+.pdx-phone::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: calc(100% + var(--P) * 0.02);
+  width: calc(var(--P) * 1.15);
+  height: calc(var(--P) * 0.1);
+  translate: -50% 0;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgb(18 58 118 / 0.3), rgb(18 58 118 / 0.1) 55%, rgb(18 58 118 / 0));
+}
+/* the side keys, just outside the rim, on the side in view: the back phone's left (action, volume), the front
+   phone's right (power) */
+.pdx-phone::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--P) * -0.036);
+  right: calc(var(--P) * -0.036);
+  pointer-events: none;
+  background: linear-gradient(-90deg, #7f8790, #d3d8dd) 100% 27% / calc(var(--P) * 0.016) calc(var(--P) * 0.17) no-repeat;
+}
+.pdx-phone--back::after {
+  background:
+    linear-gradient(90deg, #7f8790, #d3d8dd) 0 16% / calc(var(--P) * 0.016) calc(var(--P) * 0.06) no-repeat,
+    linear-gradient(90deg, #7f8790, #d3d8dd) 0 24.5% / calc(var(--P) * 0.016) calc(var(--P) * 0.11) no-repeat,
+    linear-gradient(90deg, #7f8790, #d3d8dd) 0 34% / calc(var(--P) * 0.016) calc(var(--P) * 0.11) no-repeat;
+}
+
+/* ---------------- the text: as in an app store ---------------- */
+.pdx__id {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 16px;
+  align-items: center;
+  margin-top: 30px;
+}
+.pdx__icon {
+  grid-row: 1 / 3;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px rgb(15 36 70 / 0.08), 0 8px 18px -10px rgb(15 36 70 / 0.4);
+}
+.pdx__icon--wa {
+  display: grid;
+  place-items: center;
+  background: #fff;
+}
+.pdx__icon--wa svg {
+  width: 62%;
+  height: 62%;
+}
+.pdx__name {
+  align-self: end;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  color: var(--sky-ink);
+}
+html .pdx__kind {
+  align-self: start;
+  margin-top: 4px;
+  font-family: "Montserrat", "Noto Sans JP", sans-serif !important;
+  font-size: max(12px, 10px / var(--cz, 1));
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.1em;
+  color: var(--sky-600);
+}
+.pdx__catch {
+  margin-top: 24px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.65;
+  letter-spacing: 0.04em;
+  text-wrap: balance;
+  color: var(--sky-ink);
+}
+.pdx__text {
+  margin-top: 10px;
+  font-size: max(14.5px, 12px / var(--cz, 1));
+  line-height: 1.95;
+  letter-spacing: 0.04em;
+  color: var(--sky-text);
+}
+
+/* the three points, between hairlines, each with a fine check */
+.pdx__points {
+  align-self: start;
+  margin-top: 24px;
+  padding: 0;
+  border-top: 1px solid var(--sky-hair);
+}
+.pdx__points li {
+  position: relative;
+  padding: 12px 0 12px 28px;
+  border-bottom: 1px solid var(--sky-hair);
+  font-size: max(14.5px, 12px / var(--cz, 1));
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: 0.03em;
+  color: var(--sky-ink);
+}
+.pdx__points svg {
+  position: absolute;
+  left: 0;
+  top: calc(12px + 0.8em - 8px);
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--sky-600);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* the proof: the supervisor line (ほいくのわ) and the store badges (AIダイエットコーチ) share one row */
+.pdx__proof {
+  align-self: start;
+  margin-top: 20px;
+  font-size: max(13px, 12px / var(--cz, 1));
+  line-height: 1.8;
+  letter-spacing: 0.03em;
+  color: var(--sky-muted);
+}
+.pdx__stores {
+  align-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+.pdx-store {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px 0 12px;
+  border-radius: 9px;
+  background: #0b0b0d;
+  color: #fff;
+  transition: background-color 0.3s;
+}
+@media (hover: hover) {
+  .pdx-store:hover {
+    background: #2a2d33;
+  }
+}
+.pdx-store svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: #fff;
+}
+html .pdx-store span {
+  display: flex;
+  flex-direction: column;
+  font-family: "Montserrat", "Noto Sans JP", sans-serif !important;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+}
+html .pdx-store small {
+  font-family: "Montserrat", "Noto Sans JP", sans-serif !important;
+  font-size: max(9.5px, 10px / var(--cz, 1));
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+/* the button and the text link, on the same line in both cards (top of their shared row) */
+.pdx__actions {
+  align-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 28px;
+  margin-top: 30px;
+}
+.pdx__btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  padding: 0 24px 0 28px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--sky-btn-grad);
+  box-shadow: 0 14px 26px -14px rgb(28 104 190 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.3);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s;
+}
+.pdx__btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  background: linear-gradient(120deg, #135fb4 0%, #1f7fd4 50%, #3ea6ee 100%);
+  transition: opacity 0.3s;
+}
+.pdx__btn svg,
+.pdx__link svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: translate 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.pdx__btn svg {
+  width: 16px;
+  height: 16px;
+}
+.pdx__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  font-size: max(14.5px, 12px / var(--cz, 1));
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--sky-700);
+  background:
+    linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat,
+    linear-gradient(rgb(35 137 219 / 0.32), rgb(35 137 219 / 0.32)) 0 100% / 100% 1px no-repeat;
+  transition: background-size 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.pdx__link svg {
+  width: 14px;
+  height: 14px;
+}
+@media (hover: hover) {
+  .pdx__btn:hover {
+    box-shadow: 0 16px 28px -14px rgb(20 90 170 / 0.85), inset 0 1px 0 rgb(255 255 255 / 0.3);
+  }
+  .pdx__btn:hover::before {
+    opacity: 1;
+  }
+  .pdx__btn:hover svg,
+  .pdx__link:hover svg {
+    translate: 3px 0;
+  }
+  .pdx__link:hover {
+    background-size: 100% 1px, 100% 1px;
+  }
+}
+.pdx__btn:focus-visible,
+.pdx__link:focus-visible,
+.pdx-store:focus-visible {
+  outline: 2px solid var(--sky-600);
+  outline-offset: 3px;
+}
+
+/* ---------------- the closing note: a plain centred line ---------------- */
+.pdx-note {
+  max-width: 760px;
+  margin: 44px auto 0;
+  font-size: max(14.5px, 12px / var(--cz, 1));
+  line-height: 1.9;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-wrap: balance;
+  word-break: auto-phrase;
+  color: var(--sky-text);
+}
+
+/* ---------------- entrance (with script and motion): the cards rise once, their phones follow ---------------- */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .pdx__card[data-anim=rise] {
+    opacity: 0;
+    transform: translateY(36px);
+    filter: none;
+    transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms), transform 1.1s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms), box-shadow 0.4s ease;
+  }
+  html.js .pdx__card[data-anim=rise].is-in {
+    opacity: 1;
+    transform: none;
+  }
+  html.js .pdx__card[data-anim]:not(.is-in) .pdx-phone {
+    opacity: 0;
+  }
+  html.js .pdx__card[data-anim].is-in .pdx-phone {
+    animation: pdx-rise 1.2s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--d, 0ms) + 0.3s) backwards;
+  }
+  html.js .pdx__card[data-anim].is-in .pdx-phone--front {
+    animation-delay: calc(var(--d, 0ms) + 0.45s);
+  }
+}
+@keyframes pdx-rise {
+  from { opacity: 0; transform: translateY(calc(var(--P) * 0.16)); }
+  40% { opacity: 1; }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------------- narrower ---------------- */
+/* two across but narrow (1000–1199 px): a little less side padding */
+@media (min-width: 1000px) and (max-width: 1199px) {
+  .pdx__card {
+    --pad: 30px;
+  }
+  .pdx__actions {
+    column-gap: 22px;
+  }
+  .pdx__btn {
+    padding: 0 20px 0 24px;
+  }
+}
+@media (max-width: 599px) {
+  .pdx {
+    gap: 20px;
+  }
+  .pdx__card {
+    --pad: 20px;
+    padding-bottom: 26px;
+  }
+  .pdx__id {
+    column-gap: 14px;
+    margin-top: 24px;
+  }
+  .pdx__icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+  }
+  .pdx__name {
+    font-size: 19px;
+  }
+  .pdx__catch {
+    margin-top: 18px;
+    font-size: 16px;
+  }
+  .pdx__text,
+  .pdx__points li,
+  .pdx-note {
+    font-size: 14px;
+  }
+  .pdx__proof {
+    font-size: 12.5px;
+  }
+  .pdx__actions {
+    gap: 12px 24px;
+    margin-top: 24px;
+  }
+  .pdx__btn {
+    flex: 1 1 100%;
+    justify-content: center;
+    height: 50px;
+    padding-inline: 20px;
+  }
+  .pdx-note {
+    margin-top: 32px;
+    text-align: left;
+  }
+}
+/* narrow phones: the longer button label (AIダイエットコーチを詳しく見る) and the two store badges still fit on one
+   line each */
+@media (max-width: 399px) {
+  .pdx__btn {
+    gap: 8px;
+    padding-inline: 16px;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+  }
+  .pdx__stores {
+    gap: 8px;
+  }
+  .pdx-store {
+    gap: 6px;
+    height: 40px;
+    padding: 0 11px 0 9px;
+  }
+  .pdx-store svg {
+    width: 19px;
+    height: 19px;
+  }
+  html .pdx-store span {
+    font-size: 14px;
+  }
+}
+@media (max-width: 359px) {
+  .pdx__card {
+    --pad: 16px;
+  }
+  .pdx__btn {
+    gap: 6px;
+    padding-inline: 12px;
+    font-size: 13.5px;
+    letter-spacing: 0.01em;
+  }
+}

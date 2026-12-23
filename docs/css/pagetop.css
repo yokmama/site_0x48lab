@@ -1,0 +1,171 @@
+/* ============ Page top button (2026-12-21) ============
+   The client asked for the button at the bottom right of 14fpc.com, the same in every detail, in the site's sky
+   blue instead of its gold. It is that site's theme button (SWELL) with its scroll ring, rebuilt here from what
+   Chrome draws there (measured at 360–1920 px):
+   - a 58 px circle: a thin pale track (2 px) and, over it, the bar (2.5 px, round ends), which fills clockwise
+     from the top as the page is scrolled; in the middle a chevron (js/pagetop.js draws the bar);
+   - hover or keyboard focus: the circle fills with the colour, the chevron turns white and the ring goes (0.25 s);
+     with keyboard focus the browser's own focus ring, as there;
+   - it fades in, dropping 8 px into place (0.3 s), once a marker 100 px down the page has left the screen, and
+     out again when it comes back; a click takes the page to the top (js/pagetop.js);
+   - from the bottom right corner of the window: 1rem / 1.25rem (16 / 20 px) below 600 px, 1.1875rem / 1.484375rem
+     (19 / 23.75 px) from 600 px and 2.96875rem (47.5 px) from 960 px, as there (it sizes them with the browser's
+     font size); below 768 px the button sits 12 px further in, plus the safe areas of phones with a notch;
+   - colours: the gold #f09f4d is --sky-500 (#45a6ec: the same lightness and strength in the site's blue), its pale
+     track #f3e0cc is --sky-200 (#d3eafc);
+   - the chevron, an icon-font glyph there, is an SVG here, drawn to the glyph's measured shape (19 px box).
+   Over the page, under the header (z-index 99, as there). Nothing moves or redraws while the page stands still.
+   Undo: remove this file's link, the two elements (.pagetop-mark, .pagetop) and the js/pagetop.js script from
+   index.html, contact/ and privacy/ and from tools/service-pages/gen.py (then run it); in js/hero-pass.js, the
+   three lines marked "page top button" (or copy the files back from previous/pagetop-before-2026-12-21/).
+   README: "Page top button". */
+
+/* the marker: the page counts as scrolled once it is off the screen */
+.pagetop-mark {
+  position: absolute;
+  top: 100px;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.pagetop {
+  --pt-ink: var(--sky-500, #45a6ec);
+  --pt-track: var(--sky-200, #d3eafc);
+  position: fixed;
+  right: 1rem;
+  bottom: 1.25rem;
+  z-index: 99;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding-bottom: calc(env(safe-area-inset-bottom) * 0.5);
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-8px);
+  transition: opacity 0.3s, transform 0.3s, visibility 0.3s;
+}
+@media (min-width: 600px) {
+  .pagetop {
+    right: 1.1875rem;
+    bottom: 1.484375rem;
+  }
+}
+@media (min-width: 960px) {
+  .pagetop {
+    right: 2.96875rem;
+    bottom: 2.96875rem;
+    padding-bottom: 0;
+  }
+}
+.pagetop.is-shown {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.pagetop__btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+  -webkit-appearance: none;
+  appearance: none;
+  color: var(--pt-ink);
+  line-height: 1;
+  letter-spacing: normal;
+  text-align: center;
+  cursor: pointer;
+  overflow: visible;
+  transition: background-color 0.25s, color 0.25s;
+}
+@media (max-width: 767px) {
+  .pagetop__btn {
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+}
+.pagetop__btn:hover,
+.pagetop__btn:focus-visible {
+  background-color: var(--pt-ink);
+  color: #fff;
+}
+/* the browser's own focus ring, as there (not the site's 2 px outline), round with the button */
+.pagetop__btn:focus-visible {
+  outline: revert;
+  outline-offset: revert;
+  border-radius: 50%;
+}
+
+/* the ring: track and bar, a circle of radius 27 in the 58 px box (the bar's length: js/pagetop.js) */
+.pagetop__ring {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  line-height: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.pagetop__btn:hover .pagetop__ring,
+.pagetop__btn:focus-visible .pagetop__ring {
+  opacity: 0;
+}
+.pagetop__ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pagetop__track,
+.pagetop__bar {
+  fill: none;
+}
+.pagetop__track {
+  stroke: var(--pt-track);
+  stroke-width: 2;
+}
+.pagetop__bar {
+  stroke: var(--pt-ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+/* the chevron */
+.pagetop__icon {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 19px;
+  height: 19px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.585;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Below 960 px the button stands on whole pixels, so the 19 px box (centred, 19.5 px in) would stand on a half one
+   and the browser would round it over by half a pixel; the glyph there is not rounded. One pixel wider, the box
+   stands on a whole pixel and the drawing is centred in it half a pixel in, where the glyph is. */
+@media (max-width: 959px) {
+  .pagetop__icon {
+    width: 20px;
+  }
+}
+
+@media print {
+  .pagetop {
+    display: none !important;
+  }
+}

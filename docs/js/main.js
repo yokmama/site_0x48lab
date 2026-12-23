@@ -9,55 +9,28 @@
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
 
-  /* ---------- Colour themes ---------- */
-  const root = document.documentElement;
-  const themeColor = { sky: "#d3e7fb", mint: "#cfeee3", sunrise: "#ffe0c7" };
-  const themeMain = { sky: "#2490f3", mint: "#00a884", sunrise: "#ff5a36" };
-  const favicon = $('link[rel="icon"]');
-  // tab icon = the logo's "0x48" block in the theme's main colour
-  const faviconFor = (c) =>
-    "data:image/svg+xml," + encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect x="2" y="7" width="36" height="26" rx="4" fill="${c}"/>` +
-      `<text x="20" y="25.5" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="12" fill="#fff">0x48</text></svg>`
-    );
-  const themeListeners = [];
-  const themeButtons = $$("[data-theme-set]");
-
-  const setTheme = (name) => {
-    root.dataset.theme = name;
-    try { localStorage.setItem("hl-theme", name); } catch (_) { /* not persisted */ }
-    themeButtons.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.themeSet === name)));
-    $('meta[name="theme-color"]')?.setAttribute("content", themeColor[name]);
-    favicon?.setAttribute("href", faviconFor(themeMain[name]));
-    themeListeners.forEach((fn) => fn());
+  // The sections below the main visual may be drawn smaller with CSS zoom (css/compact.css). Chrome and Firefox
+  // give getBoundingClientRect() in screen pixels; engines with the older zoom (Safari) give it in the element's
+  // own zoomed units. rectOf always gives screen pixels, comparable with innerHeight and the pointer's position.
+  const legacyZoom = (() => {
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:absolute;left:-999px;top:0;width:100px;height:1px;zoom:0.5;visibility:hidden;pointer-events:none";
+    document.body.appendChild(probe);
+    const w = probe.getBoundingClientRect().width;
+    probe.remove();
+    return w > 75;
+  })();
+  const zoomOf = (el) => {
+    let z = 1;
+    for (let n = el; n && n.nodeType === 1; n = n.parentElement) z *= parseFloat(getComputedStyle(n).zoom) || 1;
+    return z;
   };
-
-  themeButtons.forEach((btn) => {
-    btn.addEventListener("click", (e) => {
-      const name = btn.dataset.themeSet;
-      if (name === root.dataset.theme) return;
-
-      if (document.startViewTransition && !reduceMotion) {
-        // new palette spreads out in a circle from the clicked swatch
-        const r = btn.getBoundingClientRect();
-        const x = e.clientX || r.left + r.width / 2;
-        const y = e.clientY || r.top + r.height / 2;
-        const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-        const vt = document.startViewTransition(() => setTheme(name));
-        vt.ready.then(() => {
-          root.animate(
-            { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-            { duration: 1000, easing: "cubic-bezier(.65, 0, .35, 1)", pseudoElement: "::view-transition-new(root)" }
-          );
-        }).catch(() => {});
-      } else {
-        root.classList.add("theme-anim");
-        setTheme(name);
-        setTimeout(() => root.classList.remove("theme-anim"), 700);
-      }
-    });
-  });
-  setTheme(root.dataset.theme || "sky");
+  const rectOf = (el) => {
+    const r = el.getBoundingClientRect();
+    const z = legacyZoom ? zoomOf(el) : 1;
+    if (z === 1) return r;
+    return { left: r.left * z, top: r.top * z, right: r.right * z, bottom: r.bottom * z, width: r.width * z, height: r.height * z };
+  };
 
   /* ---------- Split headings into characters ---------- */
   $$("[data-split]").forEach((el) => {
@@ -74,17 +47,14 @@
     });
   });
 
-  // Each character paints its own slice of one shared gradient (offsetLeft ignores transforms)
-  const measureChars = () => {
-    $$("[data-split]").forEach((el) => {
-      const chars = $$(".char", el);
-      const x0 = chars[0]?.offsetLeft || 0;
-      chars.forEach((c) => c.style.setProperty("--x", `${c.offsetLeft - x0}px`));
-    });
-  };
-  measureChars();
-  document.fonts?.ready.then(measureChars);
-  addEventListener("resize", measureChars);
+  // While the opening keeps the page from being laid out (css/intro.css), nothing may measure it: that would
+  // force it. What has to wait for that runs here, once the page is laid out (stage) or opened (startPage).
+  const pageHeld = () =>
+    document.documentElement.classList.contains("js") &&
+    document.body.classList.contains("is-loading") &&
+    !document.body.classList.contains("is-staged");
+  const whenLaidOut = [];
+  const laidOut = () => whenLaidOut.forEach((fn) => fn());
 
   /* ---------- Stagger indexes & delays ---------- */
   $$('[data-anim="stagger"]').forEach((group) => {
@@ -97,12 +67,13 @@
   const count = $("#loaderCount");
   const bar = $("#loaderBar");
 
-  // Full-length intro on the first visit of a session, a shorter one afterwards.
+  // The intro plays on the first visit of a session only; afterwards the page opens at once (2026-12-23).
   let timeScale = 1;
+  let introSeen = false;
   try {
-    if (sessionStorage.getItem("hl-intro-seen")) timeScale = 0.5;
+    introSeen = !!sessionStorage.getItem("hl-intro-seen");
     sessionStorage.setItem("hl-intro-seen", "1");
-  } catch (_) { /* storage unavailable: always play the full intro */ }
+  } catch (_) { /* storage unavailable: always play the intro */ }
   loader.style.setProperty("--t", timeScale);
 
   // tagline → characters
@@ -116,29 +87,58 @@
     tagline.appendChild(span);
   });
 
-  // rising sparks
-  const sparkBox = $("#loaderSparks");
-  const sparkColors = ["var(--accent)", "var(--orb-2)", "var(--orb-2)", "var(--accent-2)"];
-  for (let i = 0; i < 34; i++) {
-    const s = document.createElement("i");
-    const size = 1.5 + Math.random() * 3.5;
-    s.style.cssText = [
-      `--x:${Math.random() * 100}%`,
-      `--s:${size}px`,
-      `--c:${sparkColors[i % sparkColors.length]}`,
-      `--d:${4 + Math.random() * 4}s`,
-      `--delay:${Math.random() * 3}s`,
-      `--dx:${(Math.random() - 0.5) * 160}px`,
-    ].join(";");
-    sparkBox.appendChild(s);
-  }
+  // runs go once the browser is free (a few smooth frames in a row), at most maxMs after its next frame
+  const afterCalm = (go, maxMs, hardMs = maxMs + 400) => {
+    let prev = 0, calm = 0, since = 0, done = false;
+    const fire = () => {
+      if (done) return;
+      done = true;
+      go();
+    };
+    setTimeout(fire, hardMs); // in case no frames come at all (a hidden tab)
+    const watch = (now) => {
+      if (done) return;
+      if (!since) since = now;
+      calm = prev && now - prev < 50 ? calm + 1 : 0;
+      prev = now;
+      if (calm >= 3 || now - since > maxMs) fire();
+      else requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  };
 
+  // The page behind the opening, in steps, each where it costs nothing visible (css/intro.css):
+  // 1. stage: it is laid out (.is-staged), once the logo stands still (see below);
+  // 2. reveal: it is drawn, still under the closed stage, and its video starts (.is-revealing), so that its
+  //    first, costly paint happens behind the finished logo and not as the stage opens;
+  // 3. startPage: the stage opens onto it.
+  // A link from another page to one of the sections (../#works from the inquiry page, …): the browser cannot
+  // scroll to it while the opening keeps the page from being laid out, so it is done once the page is laid out,
+  // still under the closed stage, which then opens onto that section.
+  const toLinkedSection = () => {
+    let target = null;
+    try { target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (_) { /* malformed */ }
+    if (target) target.scrollIntoView({ behavior: "instant", block: "start" });
+  };
+  const stage = () => {
+    if (document.body.classList.contains("is-staged")) return;
+    document.body.classList.add("is-staged");
+    laidOut();
+    toLinkedSection();
+  };
+  const reveal = () => {
+    if (!document.body.classList.contains("is-loading")) return; // the page is open already
+    stage();
+    if (document.body.classList.contains("is-revealing")) return;
+    document.body.classList.add("is-revealing");
+    startHeroVideo();
+  };
   const startPage = () => {
-    document.body.classList.remove("is-loading");
+    document.body.classList.remove("is-loading", "is-revealing");
+    laidOut();
     document.body.classList.add("is-ready");
     // hero reveals fire as the iris opens
     $$(".hero [data-anim]").forEach((el) => el.classList.add("is-in"));
-    startTyping();
     startHeroVideo();
   };
 
@@ -148,36 +148,86 @@
     exited = true;
     count.textContent = "0x64";
     bar.style.width = "100%";
-    loader.classList.add("is-done");
-    startPage();
-    setTimeout(() => loader.classList.add("is-hidden"), 2300 * timeScale);
+    const open = () => {
+      loader.classList.add("is-done");
+      startPage();
+      setTimeout(() => loader.classList.add("is-hidden"), 2300 * timeScale);
+    };
+    // the logo and its caption lift a little and fade (.is-leaving; CSS, so it runs on even while the browser is
+    // busy) and js/intro.js fades what is left on its canvas; the page is drawn under the stage (already done,
+    // unless the visitor skipped early), and once the browser is free again the stage opens onto it
+    loader.classList.add("is-leaving");
+    const leaving = window.hlIntro?.exit();
+    reveal();
+    afterCalm(() => (leaving ? setTimeout(open, 160 * timeScale) : open()), 600);
   };
 
-  if (reduceMotion) {
+  if (reduceMotion || introSeen) {
     loader.classList.add("is-hidden");
-    // run after the rest of this script has initialised (typing, video, …)
+    // run after the rest of this script has initialised (video, …)
     queueMicrotask(startPage);
   } else {
-    // light sweep across the logo once it has been drawn
-    setTimeout(() => {
-      $$("#intro-shine-x1, #intro-shine-x2").forEach((a) => a.beginElement?.());
-    }, 2300 * timeScale);
+    // The opening starts as soon as the stage is on screen and the browser is free: a few smooth frames in a
+    // row (laying out the long page can block it for a while on slow machines, and the logo's pieces must not
+    // stutter), at most 0.6 s after the first frame and 2.5 s in all. It no longer waits for the page's
+    // images (the load event), which on a slow connection kept the stage empty for seconds.
+    const whenSettled = (go) => afterCalm(() => exited || go(), 600, 2500);
 
-    loader.classList.add("is-running");
-    const duration = 3400 * timeScale;
-    const hold = 700 * timeScale;
-    const t0 = performance.now();
-    const tick = (now) => {
-      if (exited) return;
-      const p = Math.min((now - t0) / duration, 1);
-      const eased = 1 - Math.pow(1 - p, 2.2);
-      const v = Math.round(eased * 100);
-      count.textContent = "0x" + v.toString(16).toUpperCase().padStart(2, "0");
-      bar.style.width = `${v}%`;
-      if (p < 1) return requestAnimationFrame(tick);
-      setTimeout(exitIntro, hold);
+    // The page behind is laid out (stage) as soon as nothing driven by script moves any more: the logo in, its
+    // lock-in light and light sweep over (js/intro.js, the SVG); then drawn (reveal). The caption is still writing
+    // itself then, but CSS animations of opacity and transform keep running while the browser works. On a slow
+    // machine this can outlast the hold; the counter, and so the exit, simply waits for it. Meanwhile the web
+    // fonts of the header and hero are fetched, so they are in by then (the page's own text does not ask for
+    // them while it is not laid out).
+    const warmFonts = () => {
+      if (!document.fonts?.load) return;
+      const text = $$("header, .hero").map((el) => el.textContent).join("").replace(/\s+/g, "");
+      [400, 500, 700, 900].forEach((w) => document.fonts.load(`${w} 16px "Noto Sans JP"`, text).catch(() => {}));
     };
-    requestAnimationFrame(tick);
+    const fontCss = $('link[rel="stylesheet"][href*="fonts.googleapis.com"]');
+    if (!fontCss || fontCss.media === "all") warmFonts();
+    else fontCss.addEventListener("load", () => setTimeout(warmFonts), { once: true });
+
+    whenSettled(() => {
+      // js/intro.js opens with a quiet beat (the same on every visit), then the glass fragments fly in and form
+      // the logo; it also runs the logo's light sweep the moment the last piece lands. The tagline's timing in
+      // css/intro.css counts from the end of the beat (--lead).
+      const lead = (window.hlIntro?.lead || 0) * 1000;
+      loader.style.setProperty("--lead", `${lead}ms`);
+      if (!window.hlIntro) {
+        setTimeout(() => {
+          $$("#intro-shine-x1, #intro-shine-x2").forEach((a) => a.beginElement?.());
+        }, 2300 * timeScale);
+      }
+
+      loader.classList.add("is-running");
+      // when the logo's light sweep (an SVG animation, which a busy browser would stop mid-way) has ended; the
+      // timer only in case it never runs
+      let staged = false;
+      const staging = () => {
+        if (staged || exited) return; // once; after a skip, exitIntro does it
+        staged = true;
+        stage();
+        afterCalm(reveal, 800);
+      };
+      $("#intro-shine-x2")?.addEventListener("endEvent", () => setTimeout(staging, 60), { once: true });
+      setTimeout(staging, lead + Math.max(4000 * timeScale, 2200 * timeScale + 1600)); // after the 1 s sweep
+      window.hlIntro?.start(timeScale);
+      const duration = lead + 3700 * timeScale;
+      const hold = 700 * timeScale;
+      const t0 = performance.now();
+      const tick = (now) => {
+        if (exited) return;
+        const p = Math.min((now - t0) / duration, 1);
+        const eased = 1 - Math.pow(1 - p, 2.2);
+        const v = Math.round(eased * 100);
+        count.textContent = "0x" + v.toString(16).toUpperCase().padStart(2, "0");
+        bar.style.width = `${v}%`;
+        if (p < 1) return requestAnimationFrame(tick);
+        setTimeout(exitIntro, hold);
+      };
+      requestAnimationFrame(tick);
+    });
 
     // let impatient visitors skip
     loader.addEventListener("click", exitIntro);
@@ -185,105 +235,287 @@
   }
 
   /* ---------- Hero background video ---------- */
+  // Three encodes of the same 10-second loop, each with the film's sound (since 2026-12-19): a portrait crop for
+  // portrait screens, 1080p for large screens, 720p for the rest. The file starts buffering during the opening
+  // animation and plays once the page is shown; it pauses while the main visual is out of view (once its sound
+  // has faded, below) or the tab is hidden.
   const heroVideo = $("#heroVideo");
   const videoBtn = $("#heroVideoToggle");
   let startHeroVideo = () => {};
   if (heroVideo) {
     const wrap = heroVideo.parentElement;
+    const portrait = matchMedia("(max-aspect-ratio: 4/5)");
     const saveData = navigator.connection?.saveData;
     let userPaused = reduceMotion || saveData; // motion-sensitive / data-saving visitors get the still frame
     let inView = true;
-    let loaded = false;
+    let update = () => {};
 
+    /* The film's sound (2026-12-19). It is heard while the main visual is on screen on its own. Once another
+       section comes into view it holds for 0.5 s, then fades out (the film plays on until it has), and it comes
+       back as the main visual does. With the pass into Why HackLab (js/hero-pass.js) that is the moment the page
+       starts to move, as the light starts closing in on the main visual at once; on the way back, the moment the
+       page starts back up.
+       Browsers let a page start sound only after a click, tap or key press on it (a scroll does not count), so
+       until then the film plays muted; the first one anywhere lets the sound on (a page of this site reached by
+       a link counts too in Chrome: asked of the browser at the start). The SOUND button, left of BG VIDEO, turns
+       it off or on while the visitor stays in the main visual. The sound belongs to the main visual whenever it
+       is on screen (2026-12-21): when it comes back after another section, or the page is opened again, the
+       sound is on again (the button's choice used to hold for the whole visit).
+       The fades run on a Web Audio gain: exact to the sample however busy the page is, and the only way to fade
+       on iPhones, where a film's volume cannot be set. Once the film is wired to it, the film runs on the audio
+       context's clock, so the context is never suspended (Chrome rests a silent one on its own). */
+    const sound = (() => {
+      const btn = $("#heroSoundToggle");
+      const hero = $("#hero");
+      const html = document.documentElement;
+      const HOLD = 0.5; // s, another section on screen before the fade starts
+      const OUT = 0.5; // s, time constant of the fade out (−8.7 dB every half second) …
+      const OUT_END = 2.5; // s … all but silent by here (−43 dB): the film may pause
+      const IN = 0.3; // s, time constant of the fade in (95 % after 0.9 s)
+      const QUICK = 0.06; // s, switched off, the film paused or the tab hidden
+      // 50 ms of silence, to ask whether the browser would let sound start now
+      const SILENT = "data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACA" + "gICA".repeat(133);
+      let want = false; // off until the visitor turns it on with the SOUND button (2026-12-23: no sound by default)
+      let unlocked = false; // the browser lets the page sound
+      let ctx = null;
+      let gain = null;
+      let up = false; // the gain going to, or at, full
+      let tailTill = 0; // the fade out under way: the film plays on until then
+      let tailTimer = 0;
+      let near = true; // the main visual on screen on its own
+      let lastY = -1;
+      let heroTop = 0;
+      let heroH = 0; // 0 until the page is laid out (the opening)
+
+      const ready = () => document.body.classList.contains("is-ready");
+      const audible = () => want && unlocked && near && !userPaused && !document.hidden && ready();
+      const tail = () => tailTill > performance.now();
+      const clearTail = () => { clearTimeout(tailTimer); tailTill = 0; };
+      const ramp = (to, at, tc) => {
+        gain.gain.cancelScheduledValues(ctx.currentTime);
+        gain.gain.setTargetAtTime(to, at, tc); // (from wherever it is then, so a fade can turn back smoothly)
+      };
+
+      const sync = () => {
+        btn?.setAttribute("aria-pressed", String(want && unlocked));
+        // (also while the audio context is held, as iOS does during a call: the next click or tap resumes it)
+        arm(want && (!unlocked || (!!ctx && ctx.state !== "running")));
+        if (!unlocked) return;
+        const on = audible();
+        if (!gain) return void (heroVideo.muted = !on); // (no Web Audio: on or off, without fades)
+        if (on) {
+          clearTail();
+          if (ctx.state !== "running") ctx.resume().catch(() => {});
+          if (!up) { up = true; ramp(1, ctx.currentTime, IN); }
+          return;
+        }
+        if (!up) return;
+        up = false;
+        if (want && !near && !userPaused && !document.hidden) {
+          // another section came into view: hold, then fade (and silence at its end); the film plays on meanwhile
+          ramp(0, ctx.currentTime + HOLD, OUT);
+          gain.gain.setValueAtTime(0, ctx.currentTime + HOLD + OUT_END);
+          clearTimeout(tailTimer);
+          tailTill = performance.now() + (HOLD + OUT_END) * 1000;
+          tailTimer = setTimeout(() => { tailTill = 0; update(); }, (HOLD + OUT_END) * 1000);
+        } else {
+          ramp(0, ctx.currentTime, QUICK);
+        }
+      };
+
+      // the main visual on screen on its own? With the pass: at the top, or on the way back up into it; without:
+      // its foot at or below the screen's (at the top always: it may be shorter than the screen)
+      const measure = () => {
+        if (!heroH) return false;
+        const y = scrollY;
+        let n;
+        if (html.classList.contains("hv-on") && html.classList.contains("hv-ready")) {
+          if (y < 1) n = true;
+          else if (y >= heroH) n = false;
+          else n = y < lastY ? true : y > lastY ? false : near;
+        } else {
+          n = y <= Math.max(0, heroTop + heroH - innerHeight) + 2;
+        }
+        lastY = y;
+        if (n === near) return false;
+        near = n;
+        return true;
+      };
+      let raf = 0;
+      const onScroll = () => {
+        if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (measure()) update(); }); // (scrollY read in a frame)
+      };
+      addEventListener("scroll", onScroll, { passive: true });
+      addEventListener("resize", onScroll);
+      if (hero && window.ResizeObserver) {
+        new ResizeObserver(() => { heroTop = hero.offsetTop; heroH = hero.offsetHeight; if (measure()) update(); }).observe(hero);
+      }
+
+      // let on: the film's sound wired to the gain (once), the film unmuted; after a click elsewhere, what is heard
+      // is settled a moment later, once that click has done its own work (BG VIDEO pausing the film, say)
+      const unlock = (later) => {
+        if (!unlocked) {
+          unlocked = true;
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC && !ctx) {
+            try {
+              ctx = new AC();
+              gain = ctx.createGain();
+              gain.gain.value = 0;
+              gain.connect(ctx.destination);
+              ctx.createMediaElementSource(heroVideo).connect(gain);
+              ctx.addEventListener?.("statechange", sync);
+            } catch (_) {
+              ctx?.close?.().catch?.(() => {});
+              ctx = gain = null; // (the film's own sound, then)
+            }
+          }
+          heroVideo.muted = false;
+          // (Safari lets a film go on with sound only if play() was called in the click, tap or key too)
+          if (!heroVideo.paused) heroVideo.play().catch(() => {});
+        }
+        if (ctx && ctx.state !== "running") ctx.resume().catch(() => {});
+        if (later) setTimeout(sync);
+        else sync();
+      };
+
+      // the visitor's first click, tap or key anywhere (the SOUND button handles its own)
+      const GESTURES = ["pointerdown", "keydown", "touchend", "click"];
+      const onGesture = (e) => {
+        if (!e.isTrusted || (btn && btn.contains(e.target))) return;
+        // a press on a button or link: its click follows
+        if (e.type !== "click" && e.type !== "keydown" && e.target instanceof Element && e.target.closest("a, button, [role=button]")) return;
+        // only input that lets a page start sound (a tap that became a scroll does not); browsers without the
+        // userActivation API: clicks and keys
+        const may = navigator.userActivation ? navigator.userActivation.isActive : e.type === "click" || e.type === "keydown";
+        if (may) unlock(true);
+      };
+      let armed = false;
+      function arm(on) {
+        if (on === armed) return;
+        armed = on;
+        GESTURES.forEach((t) => (on ? addEventListener : removeEventListener)(t, onGesture, { capture: true, passive: true }));
+      }
+
+      btn?.addEventListener("click", () => {
+        if (want && unlocked) want = false;
+        else { want = true; unlock(); }
+        update();
+      });
+
+      // where the browser already lets the page sound, it starts without waiting for a click
+      if (want) {
+        let ask = null;
+        try { if (navigator.getAutoplayPolicy) ask = Promise.resolve(navigator.getAutoplayPolicy("mediaelement") === "allowed"); } catch (_) { /* older form of the API */ }
+        if (!ask) {
+          const probe = new Audio(SILENT);
+          ask = probe.play().then(() => { probe.pause(); return true; }, () => false);
+        }
+        ask.then((ok) => { if (ok && want && !unlocked) unlock(); });
+      }
+      sync();
+
+      return {
+        sync,
+        tail,
+        measure,
+        // a play() the browser refused because of the sound (Safari, if the sound was let on otherwise than by
+        // a click): muted again, the film goes on, and the next click lets the sound on
+        refused() {
+          if (heroVideo.muted) return;
+          heroVideo.muted = true;
+          unlocked = false;
+          up = false;
+          if (gain) { gain.gain.cancelScheduledValues(ctx.currentTime); gain.gain.setValueAtTime(0, ctx.currentTime); }
+          sync();
+          heroVideo.play().then(() => wrap.classList.add("is-playing")).catch(() => {});
+        },
+      };
+    })();
+
+    const pickSrc = () => {
+      if (portrait.matches) return heroVideo.dataset.srcPortrait;
+      const hd = innerWidth >= 1100 && innerWidth * Math.min(devicePixelRatio || 1, 2) > 1280;
+      return hd ? heroVideo.dataset.srcHd : heroVideo.dataset.srcSd;
+    };
+    const load = () => {
+      const src = pickSrc();
+      if (heroVideo.getAttribute("src") === src) return;
+      const t = heroVideo.currentTime || 0;
+      heroVideo.preload = "auto";
+      heroVideo.src = src;
+      if (t) heroVideo.addEventListener("loadedmetadata", () => { heroVideo.currentTime = t; }, { once: true });
+    };
     const syncBtn = () => {
       videoBtn.setAttribute("aria-pressed", String(userPaused));
       videoBtn.setAttribute("aria-label", userPaused ? "背景動画を再生" : "背景動画を一時停止");
     };
-    const load = () => {
-      if (loaded) return;
-      loaded = true;
-      // 1080p only for large screens; phones and tablets get the lighter 720p file
-      const hd = innerWidth >= 1100 && innerWidth * Math.min(devicePixelRatio || 1, 2) > 1600;
-      heroVideo.src = hd ? heroVideo.dataset.srcHd : heroVideo.dataset.srcSd;
-    };
-    const update = () => {
-      if (!userPaused && inView && document.body.classList.contains("is-ready")) {
+    update = () => {
+      sound.sync(); // (first: a sound fading out keeps the film playing)
+      const shown = document.body.classList.contains("is-ready") || document.body.classList.contains("is-revealing");
+      if (!userPaused && (inView || sound.tail()) && !document.hidden && shown) {
         load();
-        heroVideo.play().then(() => wrap.classList.add("is-playing")).catch(() => {});
+        heroVideo.play().then(() => wrap.classList.add("is-playing")).catch((e) => { if (e?.name === "NotAllowedError") sound.refused(); });
       } else {
         heroVideo.pause();
       }
     };
 
-    startHeroVideo = update;
+    startHeroVideo = () => update();
+    if (!userPaused) load(); // buffer while the opening animation runs
     syncBtn();
     videoBtn.addEventListener("click", () => {
       userPaused = !userPaused;
       syncBtn();
       update();
     });
-    new IntersectionObserver(([e]) => { inView = e.isIntersecting; update(); }).observe(wrap);
-    document.addEventListener("visibilitychange", () => (document.hidden ? heroVideo.pause() : update()));
-  }
-
-  /* ---------- Terminal typing ---------- */
-  const lines = [
-    ['<span class="t-prompt">❯</span> ', "hacklab init --project your-idea"],
-    ['<span class="t-dim">', "  ✔ requirements analyzed by AI", "</span>"],
-    ['<span class="t-dim">', "  ✔ architecture: Flutter + Spring + AWS", "</span>"],
-    ['<span class="t-prompt">❯</span> ', "hacklab build --ai-assisted"],
-    ['<span class="t-ok">', "  ✔ tests passed. deployed.", "</span>"],
-    ['<span class="t-prompt">❯</span> ', "hacklab maintain --update php wordpress"],
-    ['<span class="t-ok">', "  ✔ updated. site is running.", "</span>"],
-  ];
-  let typingStarted = false;
-
-  function startTyping() {
-    const out = $("#typing");
-    if (!out || typingStarted) return;
-    typingStarted = true;
-    if (reduceMotion) {
-      out.innerHTML = lines.map(([a, b, c = ""]) => a + b + c).join("\n");
-      return;
-    }
-    let li = 0;
-    let ci = 0;
-    let done = "";
-    const step = () => {
-      if (li >= lines.length) {
-        setTimeout(() => { done = ""; li = 0; ci = 0; out.innerHTML = ""; step(); }, 4000);
-        return;
-      }
-      const [pre, body, post = ""] = lines[li];
-      ci++;
-      out.innerHTML = done + pre + body.slice(0, ci) + post;
-      if (ci >= body.length) {
-        done += pre + body + post + "\n";
-        li++;
-        ci = 0;
-        setTimeout(step, pre.includes("t-prompt") ? 500 : 280);
-      } else {
-        setTimeout(step, pre.includes("t-prompt") ? 45 : 14);
-      }
-    };
-    setTimeout(step, 2600);
+    // turning a phone or tablet: switch to the file cut for the new orientation
+    portrait.addEventListener("change", () => { if (heroVideo.getAttribute("src")) { load(); update(); } });
+    // (where the main visual stands is read again with it, so a jump far down the page fades the sound rather than
+    // pausing the film under it; the screen taken 1 px in, as after the pass into Why HackLab the film's foot
+    // lies exactly on the screen's top edge, which counts as in view: it played on there unseen until 2026-12-19)
+    new IntersectionObserver(([e]) => { inView = e.isIntersecting; sound.measure(); update(); }, { rootMargin: "-1px 0px" }).observe(wrap);
+    document.addEventListener("visibilitychange", update);
   }
 
   /* ---------- Scroll reveal ---------- */
   // Fully clipped elements never report an intersection, so "reveal" targets are watched via their parent.
+  // While the main visual is pinned for the pass into the next section (js/hero-pass.js, html.hv-hold), the
+  // sections behind it are held where the pass ends, so they count as on screen although nothing of them shows
+  // yet. Their entrances wait: Why HackLab's play as it opens in the light ("hv:open", html.hv-open), the
+  // counting numbers once it is mostly open ("hv:arrive").
   const watched = new Map();
+  const waiting = new Set();
+  const enter = (t) => {
+    t.classList.add("is-in");
+    if (t.dataset.anim === "stagger") {
+      // once the staggered entrance has finished, hand transforms over to hover effects
+      setTimeout(() => t.classList.add("is-settled"), 1100 + t.children.length * 110);
+    }
+    $$("[data-count]", t).forEach(countUp);
+  };
+  const counts = (t) => !!t.querySelector("[data-count]");
+  const mustWait = (t) => {
+    const cl = document.documentElement.classList;
+    return cl.contains("hv-hold") && (!cl.contains("hv-open") || counts(t));
+  };
+  const release = (all) => {
+    [...waiting].forEach((t) => {
+      if (!all && counts(t)) return;
+      waiting.delete(t);
+      enter(t);
+    });
+  };
+  document.addEventListener("hv:open", () => release(false));
+  document.addEventListener("hv:arrive", () => release(true));
   const io = new IntersectionObserver(
     (entries) => {
       entries.forEach((e) => {
         if (!e.isIntersecting) return;
         const t = watched.get(e.target) || e.target;
-        t.classList.add("is-in");
         io.unobserve(e.target);
-        if (t.dataset.anim === "stagger") {
-          // once the staggered entrance has finished, hand transforms over to hover effects
-          setTimeout(() => t.classList.add("is-settled"), 1100 + t.children.length * 110);
-        }
-        $$("[data-count]", t).forEach(countUp);
+        if (mustWait(t)) waiting.add(t);
+        else enter(t);
       });
     },
     { threshold: 0.15, rootMargin: "0px 0px -8% 0px" }
@@ -295,16 +527,81 @@
     io.observe(target);
   });
 
+  /* ---------- Strengths: swipeable row (below 1200 px) ---------- */
+  // Below 1200 px the six cards sit in one row with CSS scroll snap. This keeps the counter, the steps and the
+  // previous / next buttons in step with the row. From 1200 px up the row is a grid and the controls are hidden.
+  const sxTrack = $("#sxTrack");
+  const sxNav = $(".sx-nav");
+  if (sxTrack && sxNav) {
+    const cards = $$(".sx__card", sxTrack);
+    const steps = $$(".sx-nav__step", sxNav);
+    const cur = $(".sx-nav__cur", sxNav);
+    const prev = $(".sx-nav__btn--prev", sxNav);
+    const next = $(".sx-nav__btn--next", sxNav);
+    let ticking = false;
+    const inset = () => parseFloat(getComputedStyle(sxTrack).scrollPaddingLeft) || 0;
+    const maxScroll = () => sxTrack.scrollWidth - sxTrack.clientWidth;
+    // where the row has to scroll to so that card i starts at the left edge of the text column
+    const targetOf = (i) => Math.max(0, Math.min(cards[i].offsetLeft - inset(), maxScroll()));
+    const go = (i) => sxTrack.scrollTo({ left: targetOf(i), behavior: reduceMotion ? "auto" : "smooth" });
+    const sync = () => {
+      ticking = false;
+      if (pageHeld()) return; // runs again once the page is laid out
+      const max = maxScroll();
+      if (max <= 2) {
+        sxTrack.removeAttribute("tabindex");
+        return;
+      }
+      sxTrack.tabIndex = 0; // arrow keys scroll the row once it has focus
+      const x = sxTrack.scrollLeft;
+      let i = 0;
+      if (x >= max - 2) {
+        i = cards.length - 1; // at the end the last card counts as current, even if it never reaches the left edge
+      } else {
+        let best = Infinity;
+        cards.forEach((c, k) => {
+          const d = Math.abs(targetOf(k) - x);
+          if (d < best) { best = d; i = k; }
+        });
+      }
+      cur.textContent = String(i + 1).padStart(2, "0");
+      steps.forEach((s, k) => s.setAttribute("aria-current", String(k === i)));
+      prev.disabled = x <= 2;
+      next.disabled = x >= max - 2;
+    };
+    whenLaidOut.push(sync);
+    const queue = () => {
+      if (!ticking) { ticking = true; requestAnimationFrame(sync); }
+    };
+    sxTrack.addEventListener("scroll", queue, { passive: true });
+    addEventListener("resize", queue);
+    addEventListener("load", queue);
+    steps.forEach((s, k) => s.addEventListener("click", () => go(k)));
+    prev.addEventListener("click", () => {
+      const x = sxTrack.scrollLeft;
+      for (let k = cards.length - 1; k >= 0; k--) if (targetOf(k) < x - 2) return go(k);
+    });
+    next.addEventListener("click", () => {
+      const x = sxTrack.scrollLeft;
+      for (let k = 0; k < cards.length; k++) if (targetOf(k) > x + 2) return go(k);
+    });
+    sync();
+  }
+
   /* ---------- Counters ---------- */
   function countUp(el) {
     const target = +el.dataset.count;
     if (reduceMotion) { el.textContent = target; return; }
+    // hold the final number's width while counting, so the centred figure and its "+" don't shift
+    el.textContent = target;
+    el.style.minWidth = getComputedStyle(el).width; // layout width, unaffected by the entrance scale
     const t0 = performance.now();
     const dur = 2000;
     const run = (now) => {
       const p = Math.min((now - t0) / dur, 1);
       el.textContent = Math.round(target * (1 - Math.pow(1 - p, 4)));
       if (p < 1) requestAnimationFrame(run);
+      else el.style.minWidth = "";
     };
     requestAnimationFrame(run);
   }
@@ -312,7 +609,6 @@
   /* ---------- Scroll-driven effects ---------- */
   const header = $("#header");
   const progress = $("#scrollProgress");
-  const parallax = $$("[data-parallax]");
   const sbgs = $$(".sbg img");
   const timeline = $("#timeline");
   const timelineFill = $("#timelineFill");
@@ -324,36 +620,36 @@
   const clamp = (v, a = 0, b = 1) => Math.min(Math.max(v, a), b);
   // 0 when the element's top hits `start` of viewport, 1 when its bottom passes `end`
   const progressOf = (el, start = 0.75, end = 0.6) => {
-    const r = el.getBoundingClientRect();
+    const r = rectOf(el);
     const vh = innerHeight;
     return clamp((vh * start - r.top) / (r.height + vh * (start - end)));
   };
 
   const onScroll = () => {
+    if (pageHeld()) return void (ticking = false); // runs again once the page is laid out
     const y = scrollY;
     const max = document.documentElement.scrollHeight - innerHeight;
     progress.style.transform = `scaleX(${max > 0 ? y / max : 0})`;
 
     header.classList.toggle("is-scrolled", y > 40);
-    if (!document.body.classList.contains("is-open")) {
-      header.classList.toggle("is-hidden", y > lastY && y > 600);
+    // (only when the page has moved: the pass into Why HackLab scrolls the page from a script, so this can run a
+    // second time on the same place, which read as "not going down" and brought the header back; 2026-12-19)
+    // While the pass plays on its own (html.hv-move, js/hero-pass.js) the header is not sent away: it stays as a
+    // steady frame round the move rather than sliding off halfway through it (2026-12-19, later).
+    if (y !== lastY && !document.body.classList.contains("is-open")) {
+      header.classList.toggle("is-hidden", y > lastY && y > 600 && !document.documentElement.classList.contains("hv-move"));
     }
     lastY = y;
 
     if (!reduceMotion) {
       sbgs.forEach((img) => {
-        const r = img.parentElement.getBoundingClientRect();
+        const r = rectOf(img.parentElement);
         if (r.bottom < 0 || r.top > innerHeight) return;
         // -1 … 1 as the section travels through the viewport
         const t = (r.top + r.height / 2 - innerHeight / 2) / (innerHeight / 2 + r.height / 2);
         img.style.setProperty("--sbg-y", `${(t * -6).toFixed(2)}%`);
       });
-      parallax.forEach((el) => {
-        const r = el.parentElement.getBoundingClientRect();
-        el.style.transform = `translateX(${(r.top - innerHeight / 2) * +el.dataset.parallax}px)`;
-      });
     }
-
 
     if (timeline) {
       timelineFill.style.setProperty("--p", progressOf(timeline, 0.7, 0.5));
@@ -362,7 +658,7 @@
     // active nav link
     let current = null;
     sections.forEach((sec) => {
-      if (sec.getBoundingClientRect().top < innerHeight * 0.4) current = sec;
+      if (rectOf(sec).top < innerHeight * 0.4) current = sec;
     });
     navLinks.forEach((a) => a.classList.toggle("is-active", current && a.getAttribute("href") === "#" + current.id));
 
@@ -373,6 +669,7 @@
     if (!ticking) { requestAnimationFrame(onScroll); ticking = true; }
   }, { passive: true });
   addEventListener("resize", onScroll);
+  whenLaidOut.push(onScroll);
   onScroll();
 
   /* ---------- Mobile menu ---------- */
@@ -386,28 +683,6 @@
   toggle.addEventListener("click", () => setMenu(!document.body.classList.contains("is-open")));
   $$("#nav a").forEach((a) => a.addEventListener("click", () => setMenu(false)));
   addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
-
-  /* ---------- Strengths: the item in the middle of the screen drives the photo ---------- */
-  const sx = $("#sx");
-  if (sx) {
-    const items = $$(".sx__item", sx);
-    const photos = $$(".sx__photo", sx);
-    const now = $("#sxNow");
-    const bar = $("#sxBar");
-    let active = 0;
-    const activate = (i) => {
-      if (i === active) return;
-      active = i;
-      items.forEach((el, k) => el.classList.toggle("is-active", k === i));
-      photos.forEach((el, k) => el.classList.toggle("is-active", k === i));
-      now.textContent = String(i + 1).padStart(2, "0");
-      bar.style.transform = `scaleX(${(i + 1) / items.length})`;
-    };
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => { if (e.isIntersecting) activate(+e.target.dataset.i); });
-    }, { rootMargin: "-45% 0px -45% 0px" });
-    items.forEach((el) => io.observe(el));
-  }
 
   /* ---------- Industries: tabs with photo stage ---------- */
   const ind = $("#industries");
@@ -472,261 +747,20 @@
     }, { threshold: 0.35 }).observe(ind);
     ind.addEventListener("pointerenter", () => setPaused(true));
     ind.addEventListener("pointerleave", () => setPaused(false));
-
-    // "相談する" pre-fills the contact form with the chosen industry
-    $$(".ind__cta", ind).forEach((a) => {
-      a.addEventListener("click", () => {
-        const msg = $("#cf-msg");
-        if (!msg) return;
-        const line = `【業界】${a.dataset.industry}`;
-        msg.value = msg.value.startsWith("【業界】")
-          ? msg.value.replace(/^【業界】.*$/m, line)
-          : `${line}\n${msg.value}`;
-        msg.dispatchEvent(new Event("input"));
-      });
-    });
+    // "…について相談する" opens the inquiry page with the industry in its query (contact/?industry=…);
+    // js/contact-page.js writes it into the message there
   }
 
-  /* ---------- Contact form → e-mail (Web3Forms) + the existing Google Form ---------- */
-  const MAIL_ENDPOINT = "https://api.web3forms.com/submit";
-  const MAIL_KEY_PLACEHOLDER = "PASTE_WEB3FORMS_ACCESS_KEY";
-
-  const form = $("#contactForm");
-  if (form) {
-    const box = $("#cform");
-    const done = $("#cf-done");
-    const status = $("#cf-status");
-    const msg = $("#cf-msg");
-    const counter = $("#cf-msg-count b");
-    const submit = $(".cform__submit", form);
-    const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-
-    const checks = {
-      "cf-name": (v) => v.trim().length > 0,
-      "cf-email": (v) => emailOk(v.trim()),
-      "cf-msg": (v) => v.trim().length > 0,
-    };
-    const validate = (input) => {
-      const ok = checks[input.id](input.value);
-      input.closest(".cfield").classList.toggle("is-invalid", !ok);
-      input.setAttribute("aria-invalid", String(!ok));
-      return ok;
-    };
-
-    Object.keys(checks).forEach((id) => {
-      const input = $("#" + id);
-      // validate after the first blur, then live while typing
-      input.addEventListener("blur", () => { input.dataset.touched = "1"; validate(input); });
-      input.addEventListener("input", () => { if (input.dataset.touched) validate(input); });
-    });
-
-    msg.addEventListener("input", () => { counter.textContent = msg.value.length; });
-
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      status.textContent = "";
-      const inputs = Object.keys(checks).map((id) => $("#" + id));
-      inputs.forEach((i) => (i.dataset.touched = "1"));
-      const bad = inputs.filter((i) => !validate(i));
-      if (bad.length) { bad[0].focus(); return; }
-
-      const topic = form.querySelector('input[name="topic"]:checked')?.value || "";
-      const name = $("#cf-name").value.trim();
-      const org = $("#cf-org").value.trim();
-      const email = $("#cf-email").value.trim();
-      const text = msg.value.trim();
-
-      // the selected topic is prepended to the message (the Google Form has a single text field)
-      const body = new URLSearchParams();
-      body.set("emailAddress", email);
-      body.set("entry.508185143", name);
-      body.set("entry.279623463", org);
-      body.set("entry.846002261", (topic ? `【ご相談の種類】${topic}\n\n` : "") + text);
-      body.set("fvv", "1");
-      body.set("pageHistory", "0");
-
-      // Google Forms does not send CORS headers: the response is opaque, so it can only
-      // be fired off. The mail below is what the submission is actually judged on.
-      const record = fetch(form.action, { method: "POST", mode: "no-cors", body }).catch(() => {});
-
-      const mail = async () => {
-        const key = $("#cf-key")?.value.trim();
-        if (!key || key === MAIL_KEY_PLACEHOLDER) {
-          console.warn(
-            "[contact] Web3Forms access key is not set in index.html — this message was recorded " +
-            "in the Google Form but no notification mail was sent."
-          );
-          return;
-        }
-        const res = await fetch(MAIL_ENDPOINT, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({
-            access_key: key,
-            subject: `【サイトお問い合わせ】${name} 様${topic ? ` / ${topic}` : ""}`,
-            from_name: "0x48lab コーポレートサイト",
-            replyto: email,
-            botcheck: form.querySelector('input[name="botcheck"]')?.checked || false,
-            "お名前": name,
-            "会社名・団体名": org || "（未記入）",
-            "メールアドレス": email,
-            "ご相談の種類": topic || "（未選択）",
-            "お問い合わせ内容": text,
-          }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.success === false) throw new Error(data.message || `HTTP ${res.status}`);
-      };
-
-      box.classList.add("is-sending");
-      submit.disabled = true;
-      try {
-        await Promise.all([record, mail()]);
-        form.reset();
-        counter.textContent = "0";
-        form.hidden = true;
-        done.hidden = false;
-        done.focus();
-      } catch (err) {
-        console.error("[contact]", err);
-        status.textContent = "送信できませんでした。通信状況をご確認のうえ再度お試しいただくか、下記リンクのフォームをご利用ください。";
-      } finally {
-        box.classList.remove("is-sending");
-        submit.disabled = false;
-      }
-    });
-
-    $("#cf-again").addEventListener("click", () => {
-      done.hidden = true;
-      form.hidden = false;
-      $("#cf-name").focus();
-    });
-  }
+  /* ---------- Contact form: moved with the contact section to the inquiry page (contact/, js/contact-page.js) ---------- */
 
   if (reduceMotion) return;
 
-  /* ---------- Particle network (hero) ---------- */
-  const canvas = $("#particles");
-  if (canvas) {
-    const ctx = canvas.getContext("2d");
-    const mouse = { x: -9999, y: -9999 };
-    let w, h, dpr, points = [];
-    let visible = true;
-
-    let ink = "11 29 58";
-    let hot = "36 144 243";
-    const readPalette = () => {
-      const cs = getComputedStyle(root);
-      ink = cs.getPropertyValue("--text-rgb").trim() || ink;
-      hot = cs.getPropertyValue("--accent-rgb").trim() || hot;
-    };
-    readPalette();
-    themeListeners.push(readPalette);
-
-    const resize = () => {
-      dpr = Math.min(devicePixelRatio || 1, 2);
-      w = canvas.clientWidth;
-      h = canvas.clientHeight;
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const n = Math.round(Math.min(110, (w * h) / 14000));
-      points = Array.from({ length: n }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h,
-        vx: (Math.random() - 0.5) * 0.45,
-        vy: (Math.random() - 0.5) * 0.45,
-        r: Math.random() * 1.6 + 0.6,
-        hot: Math.random() < 0.18,
-      }));
-    };
-
-    const draw = () => {
-      if (visible) {
-        ctx.clearRect(0, 0, w, h);
-        for (let i = 0; i < points.length; i++) {
-          const p = points[i];
-          const dxm = p.x - mouse.x;
-          const dym = p.y - mouse.y;
-          const dm = Math.hypot(dxm, dym);
-          if (dm < 160) {
-            p.x += (dxm / dm) * 1.6;
-            p.y += (dym / dm) * 1.6;
-          }
-          p.x += p.vx;
-          p.y += p.vy;
-          if (p.x < 0 || p.x > w) p.vx *= -1;
-          if (p.y < 0 || p.y > h) p.vy *= -1;
-
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fillStyle = p.hot ? `rgb(${hot} / .9)` : `rgb(${ink} / .35)`;
-          ctx.fill();
-
-          for (let j = i + 1; j < points.length; j++) {
-            const q = points[j];
-            const d = Math.hypot(p.x - q.x, p.y - q.y);
-            if (d < 130) {
-              ctx.strokeStyle = `rgb(${ink} / ${(1 - d / 130) * 0.12})`;
-              ctx.lineWidth = 0.7;
-              ctx.beginPath();
-              ctx.moveTo(p.x, p.y);
-              ctx.lineTo(q.x, q.y);
-              ctx.stroke();
-            }
-          }
-          if (dm < 200) {
-            ctx.strokeStyle = `rgb(${hot} / ${(1 - dm / 200) * 0.6})`;
-            ctx.beginPath();
-            ctx.moveTo(p.x, p.y);
-            ctx.lineTo(mouse.x, mouse.y);
-            ctx.stroke();
-          }
-        }
-      }
-      requestAnimationFrame(draw);
-    };
-
-    const hero = $("#hero");
-    hero.addEventListener("pointermove", (e) => {
-      const r = canvas.getBoundingClientRect();
-      mouse.x = e.clientX - r.left;
-      mouse.y = e.clientY - r.top;
-    });
-    hero.addEventListener("pointerleave", () => { mouse.x = mouse.y = -9999; });
-    new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(hero);
-    addEventListener("resize", resize);
-    resize();
-    draw();
-  }
-
   if (!finePointer) return;
-
-  /* ---------- Custom cursor ---------- */
-  const cursor = $(".cursor");
-  const dot = $(".cursor__dot");
-  const ring = $(".cursor__ring");
-  let mx = innerWidth / 2, my = innerHeight / 2, rx = mx, ry = my;
-  addEventListener("pointermove", (e) => {
-    mx = e.clientX;
-    my = e.clientY;
-    dot.style.transform = `translate(${mx}px, ${my}px)`;
-  });
-  (function loop() {
-    rx += (mx - rx) * 0.16;
-    ry += (my - ry) * 0.16;
-    ring.style.transform = `translate(${rx}px, ${ry}px)`;
-    requestAnimationFrame(loop);
-  })();
-  $$("a, button, .card, .service, input, select, textarea").forEach((el) => {
-    el.addEventListener("pointerenter", () => cursor.classList.add("is-hover"));
-    el.addEventListener("pointerleave", () => cursor.classList.remove("is-hover"));
-  });
 
   /* ---------- Magnetic buttons ---------- */
   $$(".magnetic").forEach((btn) => {
     btn.addEventListener("pointermove", (e) => {
-      const r = btn.getBoundingClientRect();
+      const r = rectOf(btn);
       const x = e.clientX - r.left - r.width / 2;
       const y = e.clientY - r.top - r.height / 2;
       btn.style.transform = `translate(${x * 0.25}px, ${y * 0.35}px)`;
@@ -738,7 +772,7 @@
   $$(".tilt").forEach((card) => {
     card.addEventListener("pointermove", (e) => {
       if (!card.parentElement.classList.contains("is-in")) return;
-      const r = card.getBoundingClientRect();
+      const r = rectOf(card);
       const px = (e.clientX - r.left) / r.width;
       const py = (e.clientY - r.top) / r.height;
       card.classList.add("is-tilting");
